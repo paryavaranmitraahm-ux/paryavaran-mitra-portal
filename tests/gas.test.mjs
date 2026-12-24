@@ -1,11 +1,11 @@
-import test from 'node:test'; import assert from 'node:assert/strict'; import { makeEnv } from './fakes.mjs';
+import test from 'node:test'; import assert from 'node:assert/strict'; import { ADMIN_PASSCODE, makeEnv } from './fakes.mjs';
 import * as A from '../src/lib/adminLogic.ts'; import * as St from '../src/lib/studentLogic.ts';
 const jpg = (n = 100) => 'data:image/jpeg;base64,' + Buffer.concat([Buffer.from([255, 216, 255, 224]), Buffer.alloc(n, 7)]).toString('base64');
 const reg = (email, x = {}) => ({ fullName: 'Asha Rao', email, gender: 'Female', phone: '+91 98250 12345', emergencyContactName: 'Mum', emergencyContactPhone: '09825012346', cityArea: 'Thaltej', college: 'LDCE', collegeRollNumber: '0042e1', courseYear: 'BE 2', skillsInterests: ['GIS, maps', 'Trees'], pin: '0042', confirmPin: '0042', ...x });
 const work = (email, x = {}) => ({ volunteerEmail: email, announcementId: null, proposalId: null, workTitle: 'T', whatDidYouDo: '=HYPERLINK("x")', howDidYouDoIt: "- 'by hand", whereLocation: '+Lake', workDate: '2026-12-28', workTime: '07:00', claimedHours: 3.5, coVolunteers: ['A', ' ', '=B'], peopleReached: 4.7, photos: [], ...x });
 const photo = (x = {}) => ({ fileId: 'local-1', thumbnailUrl: jpg(), driveUrl: 'https://evil', starred: true, fileName: '../a:b.jpg', ...x });
 const ann = (x = {}) => ({ title: 'Lake drive', date: '2027-01-02', time: '7', location: 'Lake', description: 'Clean the lake', expectedHours: 3, maxVolunteers: null, photoRequired: false, ...x });
-const boot = o => { const e = makeEnv(o); e.setup(); e.admin = e.call('loginAdmin', { passcode: '2026' }).data.session.token; e.student = (m, approve = true) => { const r = e.call('registerStudent', reg(m)); assert.equal(r.ok, true, r.error); if (approve) assert.equal(e.call('updateVolunteerStatus', { email: m, payload: { status: 'Approved' } }, e.admin).ok, true); return r.data.session.token; }; return e; };
+const boot = o => { const e = makeEnv(o); e.setup(); e.configureAdmin(); e.admin = e.call('loginAdmin', { passcode: ADMIN_PASSCODE }).data.session.token; e.student = (m, approve = true) => { const r = e.call('registerStudent', reg(m)); assert.equal(r.ok, true, r.error); if (approve) assert.equal(e.call('updateVolunteerStatus', { email: m, payload: { status: 'Approved' } }, e.admin).ok, true); return r.data.session.token; }; return e; };
 const err = (r, s, code) => { assert.equal(r.ok, false); assert.equal(r.error, s); if (code !== undefined) assert.equal(r.code, code); };
 
 test('setup idempotent', () => { const e = boot(); e.student('a@b.co'); const before = JSON.stringify([e.st.props, Object.values(e.sheets).map(s => s.c), Object.keys(e.nodes)]); e.setup(); assert.equal(JSON.stringify([e.st.props, Object.values(e.sheets).map(s => s.c), Object.keys(e.nodes)]), before); assert.equal(e.sheets.Volunteers.frozen, 1); e.st.props.ADMIN_PASSCODE = '99999999'; e.setup(); assert.equal(e.st.props.ADMIN_PASSCODE, '99999999'); assert.ok(Object.keys(e.sheets).length === 8); assert.deepEqual(JSON.parse(e.ctx.doGet().t), { ok: true, service: 'Paryavaran Mitra Portal API' }); });
@@ -43,7 +43,28 @@ test('auth', () => { const e = boot(); const t = e.student('a@b.co'); const t2 =
   const dump = JSON.stringify(Object.values(e.sheets).map(s => s.c)); assert.ok(!dump.includes('0042"')); for (const k of ['HMAC_SECRET', 'PIN_PEPPER']) assert.ok(!dump.includes(e.st.props[k])); });
 test('registration cannot smuggle private or privileged fields', () => { const e = boot(); const r = e.call('registerStudent', reg('evil@x.co', { accountStatus: 'Approved', approvedHours: 400, pendingHours: 9, groupId: 'grp-x', targetHours: 1, volunteerId: 'PM-9999', role: 'admin', tokenVersion: 'v', pinHash: 'h' })).data; const v = r.volunteer; assert.deepEqual([v.accountStatus, v.approvedHours, v.pendingHours, v.groupId, v.targetHours, v.volunteerId, r.session.role], ['Pending', 0, 0, null, 30, 'PM-0001', 'student']); assert.ok(!/"v"|"h"/.test(JSON.stringify(Object.values(e.sheets.Volunteers.c)))); assert.equal(e.call('getStudentBootstrap', {}, r.session.token).code, 'NOT_APPROVED'); });
 test('throttle', () => { const e = boot(); e.student('a@b.co'); for (let i = 0; i < 5; i++) e.call('loginStudent', { email: 'a@b.co', pin: '9999' }); const r = e.call('loginStudent', { email: 'a@b.co', pin: '0042' }); assert.equal(r.code, 'RATE_LIMITED'); assert.match(r.error, /15 minutes/); e.advance(901e3); assert.equal(e.call('loginStudent', { email: 'a@b.co', pin: '0042' }).ok, true);
-  for (let i = 0; i < 10; i++) err(e.call('loginAdmin', { passcode: 'x' }), 'Incorrect admin passcode. Please try again.'); assert.equal(e.call('loginAdmin', { passcode: '2026' }).code, 'RATE_LIMITED'); e.ctx.clearAdminLoginLock(); assert.equal(e.call('loginAdmin', { passcode: ' 2026 ' }).ok, true); });
+  for (let i = 0; i < 10; i++) err(e.call('loginAdmin', { passcode: 'x' }), 'Incorrect admin passcode. Please try again.'); assert.equal(e.call('loginAdmin', { passcode: ADMIN_PASSCODE }).code, 'RATE_LIMITED'); e.ctx.clearAdminLoginLock(); assert.equal(e.call('loginAdmin', { passcode: ` ${ADMIN_PASSCODE} ` }).ok, true); });
+const UNCONFIGURED = 'Admin passcode has not been configured. Update ADMIN_PASSCODE in Apps Script Properties (minimum 8 characters) before signing in.';
+const BAD_PASSCODES = [undefined, '', '   ', '2026', ' 2026 ', '    2026    ', '1234567', ' 1234567 ', '2026\u0000\u0000\u0000\u0000'];
+test('admin login is refused until an 8+ character passcode is configured', () => {
+  const e = makeEnv(); e.setup(); assert.equal(e.st.props.ADMIN_PASSCODE, '2026'); assert.ok(e.st.logs.some(l => /ACTION REQUIRED: admin sign-in is disabled/.test(l)));
+  for (const bad of BAD_PASSCODES) {
+    if (bad === undefined) delete e.st.props.ADMIN_PASSCODE; else e.configureAdmin(bad);
+    for (const passcode of [bad, String(bad).trim(), '2026', '', 'wrong-guess', undefined]) assert.deepEqual(e.call('loginAdmin', { passcode }), { ok: false, error: UNCONFIGURED, code: 'ADMIN_PASSCODE_UNCONFIGURED' });
+  }
+  // Far more than 10 refusals happened above, yet none used up a login attempt.
+  for (const good of ['12345678', ' 87654321 ', 'garden-gate-9']) { e.configureAdmin(good); const r = e.call('loginAdmin', { passcode: good.trim() }); assert.equal(r.ok, true, r.error); assert.equal(e.call('getAdminBootstrap', {}, r.data.session.token).ok, true); }
+  err(e.call('loginAdmin', { passcode: '2026' }), 'Incorrect admin passcode. Please try again.');
+  e.st.logs.length = 0; e.setup(); assert.ok(!e.st.logs.some(l => /ACTION REQUIRED/.test(l))); });
+test('admin tokens are not honoured while the passcode is unconfigured', () => {
+  const e = boot(); const student = e.student('a@b.co');
+  for (const bad of BAD_PASSCODES) {
+    if (bad === undefined) delete e.st.props.ADMIN_PASSCODE; else e.configureAdmin(bad);
+    // Correctly signed for this exact weak passcode, as an older deployment would have issued.
+    const matching = e.ctx.issueToken_('admin', 'paryavaranmitra@yahoo.com', e.ctx.adminTokenVersion_(String(bad ?? '').trim()));
+    for (const token of [e.admin, matching]) for (const action of ['getAdminBootstrap', 'updatePinnedNotice']) err(e.call(action, { message: 'Hello all' }, token), 'Your session has expired. Please sign in again.', 'AUTH');
+    assert.equal(e.call('getStudentBootstrap', {}, student).ok, true);
+  } });
 test('announcements, caps, masking, photos', () => { const e = boot(); const t = e.student('a@b.co'), u = e.student('c@d.co'); const a = e.call('createAnnouncement', ann({ maxVolunteers: 1, photoRequired: true, expectedHours: null }), e.admin).data; assert.equal(a.id, 'ann-001'); assert.equal(a.expectedHours, 0); assert.deepEqual(a.joinedEmails, []);
   err(e.call('submitWorkLog', work('a@b.co', { announcementId: 'ann-001', photos: [photo()] }), t), 'Please join this drive before submitting a work log for it.');
   assert.deepEqual(e.call('joinAnnouncement', { announcementId: 'ann-001', volunteerEmail: 'a@b.co' }, t).data.joinedEmails, ['a@b.co']); err(e.call('joinAnnouncement', { announcementId: 'ann-001' }, t), 'You have already joined this drive.'); err(e.call('joinAnnouncement', { announcementId: 'ann-001' }, u), 'This drive is already full.');

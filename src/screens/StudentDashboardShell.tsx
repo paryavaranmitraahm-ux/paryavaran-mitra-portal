@@ -25,11 +25,11 @@ import { BRANDING } from '../config/branding';
 import {
   getStudentBootstrap,
   joinAnnouncement,
-  markNotificationsSeen,
   resubmitWorkLog,
   submitProposal,
   submitWorkLog,
 } from '../lib/api';
+import { markReadOrReport } from '../lib/sessionGuard';
 import { computeNotifications } from '../lib/notifications';
 import type {
   Proposal,
@@ -132,12 +132,8 @@ export function StudentDashboardShell({ volunteer, onLogout }: StudentDashboardS
 
   const handleMarkRead = async () => {
     setMarkingRead(true);
-    const res = await markNotificationsSeen(currentVolunteer.email);
+    await markReadOrReport(currentVolunteer.email, refreshBootstrap, showToast);
     setMarkingRead(false);
-    if (res.ok) {
-      await refreshBootstrap();
-      showToast('All updates marked as read.');
-    }
   };
 
   const handleConfirmJoin = async () => {

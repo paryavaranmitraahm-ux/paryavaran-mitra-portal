@@ -1,7 +1,7 @@
 import test, { afterEach, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import * as api from '../src/lib/api';
-import { makeEnv } from './fakes.mjs';
+import { ADMIN_PASSCODE, makeEnv } from './fakes.mjs';
 
 const URL_ = 'https://script.google.com/macros/s/TEST/exec';
 const store = new Map<string, string>();
@@ -111,7 +111,12 @@ test('end to end: every api.ts method is accepted by gas/Code.gs', async () => {
     courseYear: 'BE 2', skillsInterests: ['Trees'], pin: '0042', confirmPin: '0042',
   }));
   const studentSession = reg.session;
-  const adminSession = (await ok(api.loginAdmin('2026'))).session;
+  // The placeholder left by setupPortal() never signs in, and the client keeps the error code.
+  const refused = await api.loginAdmin('2026');
+  assert.equal(refused.code, 'ADMIN_PASSCODE_UNCONFIGURED');
+  assert.match(refused.error!, /minimum 8 characters/);
+  env.configureAdmin();
+  const adminSession = (await ok(api.loginAdmin(ADMIN_PASSCODE))).session;
   const asAdmin = () => api.saveSession(adminSession);
   const asStudent = () => api.saveSession(studentSession);
 
@@ -155,7 +160,7 @@ test('end to end: every api.ts method is accepted by gas/Code.gs', async () => {
   await ok(api.resetVolunteerPin(email));
   await ok(api.getAdminBootstrap());
   await api.logout();
-  assert.ok((await ok(api.loginAdmin('2026'))).session.token);
+  assert.ok((await ok(api.loginAdmin(ADMIN_PASSCODE))).session.token);
 
   // loginStudent needs the temporary PIN, so cover its wrong-PIN path here.
   assert.equal((await api.loginStudent(email, 'abcd')).ok, false);

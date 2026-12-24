@@ -6,11 +6,11 @@ import { RenderModeToggle } from './components/RenderModeToggle';
 import { BRANDING, DEMO_CREDENTIALS } from './config/branding';
 import { useAdaptive3D } from './hooks/useAdaptive3D';
 import {
-  getStudentProfileByEmail,
   loadSession,
   logout,
   resetDemoDatabase,
 } from './lib/api';
+import { checkSavedStudent } from './lib/sessionGuard';
 import { AdminDashboardShell } from './screens/AdminDashboardShell';
 import { AdminLoginScreen } from './screens/AdminLoginScreen';
 import { LandingScreen } from './screens/LandingScreen';
@@ -33,6 +33,8 @@ export default function App() {
   const [session, setSession] = useState<AuthSession | null>(null);
   const [activeVolunteer, setActiveVolunteer] = useState<Volunteer | null>(null);
   const [booting, setBooting] = useState(true);
+  const [restoreFailed, setRestoreFailed] = useState(false);
+  const [restoreAttempt, setRestoreAttempt] = useState(0);
 
   const [prefillStudent, setPrefillStudent] = useState<{ email: string; pin: string }>({
     email: '',
@@ -56,12 +58,17 @@ export default function App() {
       return;
     }
 
-    getStudentProfileByEmail(saved.email).then((res) => {
+    setRestoreFailed(false);
+    checkSavedStudent(saved.email).then((check) => {
       if (!active) return;
-      if (res.ok && res.data) {
+      if (check.kind === 'retry') {
+        setRestoreFailed(true);
+        return;
+      }
+      if (check.kind === 'valid') {
         setSession(saved);
-        setActiveVolunteer(res.data);
-        setRoute(res.data.accountStatus === 'Approved' ? 'student-dashboard' : 'waiting');
+        setActiveVolunteer(check.volunteer);
+        setRoute(check.volunteer.accountStatus === 'Approved' ? 'student-dashboard' : 'waiting');
       } else {
         logout();
       }
@@ -71,7 +78,7 @@ export default function App() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [restoreAttempt]);
 
   const navigate = useCallback((next: PortalRoute) => {
     setDemoNotice(null);
@@ -143,7 +150,22 @@ export default function App() {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-[#0A1D15] text-[#F6F3EC]">
         <BrandLogo size="lg" tone="light" />
-        <p className="pm-mono-label text-[#D6B072]">Loading {BRANDING.name}…</p>
+        {restoreFailed ? (
+          <>
+            <p role="alert" className="max-w-sm px-4 text-center text-sm text-[#CBD5CE]">
+              Could not reach the server. You are still signed in.
+            </p>
+            <button
+              type="button"
+              onClick={() => setRestoreAttempt((n) => n + 1)}
+              className="whitespace-nowrap rounded-full border border-[#D6B072]/55 bg-[#D6B072] px-4 py-2 font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-[#0A1D15] transition hover:bg-[#E4C892]"
+            >
+              Retry
+            </button>
+          </>
+        ) : (
+          <p className="pm-mono-label text-[#D6B072]">Loading {BRANDING.name}…</p>
+        )}
       </div>
     );
   }

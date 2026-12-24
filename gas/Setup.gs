@@ -3,11 +3,11 @@
  * Apps Script editor of the dedicated Google Sheet. It is safe to run again: it
  * adds whatever is missing and never erases rows or replaces existing secrets.
  *
- * SECURITY: the initial admin passcode below is public knowledge. Change it
- * immediately in Project Settings > Script Properties > ADMIN_PASSCODE.
+ * SECURITY: setup stores a public placeholder as ADMIN_PASSCODE. It cannot be
+ * used to sign in. Admin sign-in stays off until ADMIN_PASSCODE is changed to a
+ * private value of at least 8 characters in Project Settings > Script Properties.
  */
 
-const INITIAL_ADMIN_PASSCODE_ = '2026';
 const ROOT_FOLDER_NAME_ = 'Paryavaran_Mitra_Portal';
 const SUBMISSIONS_FOLDER_NAME_ = 'Submissions';
 const HIGHLIGHTS_FOLDER_NAME_ = 'Keep_Forever_Highlights';
@@ -32,7 +32,7 @@ function setupPortal() {
     properties.setProperty('SPREADSHEET_ID', spreadsheet.getId());
     ensureProperty_(properties, 'HMAC_SECRET', function () { return randomHex_() + randomHex_(); });
     ensureProperty_(properties, 'PIN_PEPPER', function () { return randomHex_() + randomHex_(); });
-    ensureProperty_(properties, 'ADMIN_PASSCODE', function () { return INITIAL_ADMIN_PASSCODE_; });
+    ensureProperty_(properties, 'ADMIN_PASSCODE', function () { return PLACEHOLDER_ADMIN_PASSCODE_; });
 
     const root = ensureFolder_(properties, 'ROOT_FOLDER_ID', DriveApp.getRootFolder(), ROOT_FOLDER_NAME_);
     const submissions = ensureFolder_(
@@ -55,10 +55,11 @@ function setupPortal() {
     Logger.log('Portal folder: ' + root.getUrl());
     Logger.log('Submissions folder: ' + submissions.getUrl());
     Logger.log('Highlights folder: ' + highlights.getUrl());
-    if (properties.getProperty('ADMIN_PASSCODE') === INITIAL_ADMIN_PASSCODE_) {
+    if (!adminPasscode_()) {
       Logger.log(
-        'ACTION REQUIRED: ADMIN_PASSCODE is still the public default. Change it now in ' +
-          'Project Settings > Script Properties. Use at least 8 digits.'
+        'ACTION REQUIRED: admin sign-in is disabled until you set a private ADMIN_PASSCODE in ' +
+          'Project Settings > Script Properties. Use at least 8 characters, digits only if you ' +
+          'sign in from a phone.'
       );
     }
   } finally {

@@ -344,7 +344,7 @@ export async function getStudentProfileByEmail(
   const db = loadMockDb();
   const volunteer = db.volunteers.find((v) => v.email === normalizeEmail(email));
   if (!volunteer) {
-    return { ok: false, error: 'Volunteer record not found.' };
+    return { ok: false, error: 'Volunteer record not found.', code: 'AUTH' };
   }
   return { ok: true, data: volunteer };
 }

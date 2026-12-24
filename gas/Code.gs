@@ -16,6 +16,10 @@ const SERVICE_NAME_ = 'Paryavaran Mitra Portal API';
 const ADMIN_EMAIL_ = 'paryavaranmitra@yahoo.com';
 const ADMIN_DISPLAY_NAME_ = "Admin (Ma'am)";
 
+/** Placeholder written by setupPortal(). It is public, so it can never sign anyone in. */
+const PLACEHOLDER_ADMIN_PASSCODE_ = '2026';
+const MIN_ADMIN_PASSCODE_CHARS_ = 8;
+
 const LOCK_WAIT_MS_ = 15000;
 const TOKEN_TTL_MS_ = 7 * 24 * 60 * 60 * 1000;
 const MAX_BODY_CHARS_ = 2000000;
@@ -379,9 +383,21 @@ function constantTimeEquals_(a, b) {
   return diff === 0;
 }
 
+/**
+ * The configured admin passcode, or '' while it is missing, still the public
+ * placeholder, or too short. Callers must refuse admin access on ''. It is
+ * cleaned exactly like the typed passcode, so padding does not count as length.
+ */
+function adminPasscode_() {
+  const passcode = text_(PropertiesService.getScriptProperties().getProperty('ADMIN_PASSCODE'));
+  const usable =
+    passcode !== PLACEHOLDER_ADMIN_PASSCODE_ && passcode.length >= MIN_ADMIN_PASSCODE_CHARS_;
+  return usable ? passcode : '';
+}
+
 /** Changing ADMIN_PASSCODE changes this value and so ends all admin sessions. */
-function adminTokenVersion_() {
-  return hmacHex_('admin-session:' + requiredProperty_('ADMIN_PASSCODE').trim()).slice(0, 16);
+function adminTokenVersion_(passcode) {
+  return hmacHex_('admin-session:' + passcode).slice(0, 16);
 }
 
 function issueToken_(role, email, version) {
@@ -412,7 +428,9 @@ function verifyToken_(token) {
   }
   if (claims.exp <= Date.now()) authFail_();
   if (claims.role === 'admin') {
-    if (!constantTimeEquals_(adminTokenVersion_(), claims.v)) authFail_();
+    // An unconfigured passcode also ends sessions issued earlier.
+    const passcode = adminPasscode_();
+    if (!passcode || !constantTimeEquals_(adminTokenVersion_(passcode), claims.v)) authFail_();
   } else if (claims.role !== 'student') {
     authFail_();
   }
@@ -1053,7 +1071,16 @@ function registerStudent_(ctx, payload) {
 }
 
 function loginAdmin_(ctx, payload) {
-  const expected = requiredProperty_('ADMIN_PASSCODE').trim();
+  const expected = adminPasscode_();
+  if (!expected) {
+    // Checked before the typed passcode and the attempt counter: the reply is the
+    // same for every guess, and early attempts cannot lock the owner out later.
+    fail_(
+      'Admin passcode has not been configured. Update ADMIN_PASSCODE in Apps Script Properties ' +
+        '(minimum 8 characters) before signing in.',
+      'ADMIN_PASSCODE_UNCONFIGURED'
+    );
+  }
   const given = text_(payload.passcode);
   withScriptLock_(function () {
     consumeAttempt_('admin', '', function (wait) {
@@ -1070,7 +1097,7 @@ function loginAdmin_(ctx, payload) {
       role: 'admin',
       email: ADMIN_EMAIL_,
       displayName: ADMIN_DISPLAY_NAME_,
-      token: issueToken_('admin', ADMIN_EMAIL_, adminTokenVersion_()),
+      token: issueToken_('admin', ADMIN_EMAIL_, adminTokenVersion_(expected)),
       signedInAt: new Date().toISOString(),
     },
   };

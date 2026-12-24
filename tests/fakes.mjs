@@ -1,6 +1,7 @@
 import crypto from 'node:crypto'; import vm from 'node:vm'; import fs from 'node:fs';
 const signed = b => [...b].map(x => x > 127 ? x - 256 : x);
 const buf = a => Buffer.from(a.map(x => x & 255));
+export const ADMIN_PASSCODE = '24681357';
 export function makeEnv({ swallow = true } = {}) {
   const st = { props: {}, cache: new Map(), locked: false, waits: 0, releases: 0, lockBusy: false, now: 0, logs: [], used: 4e9, limit: 15 * 1024 ** 3, failWrite: 0, unlockedWrites: 0, cellWrites: 0 };
   const guard = () => { st.cellWrites++; if (!st.locked) st.unlockedWrites++; if (st.failWrite && --st.failWrite === 0) throw new Error('boom'); };
@@ -52,7 +53,7 @@ export function makeEnv({ swallow = true } = {}) {
   const dir = new URL('../gas/', import.meta.url);
   vm.runInContext(fs.readFileSync(new URL('Setup.gs', dir), 'utf8'), ctx, { filename: 'Setup.gs' }); vm.runInContext(fs.readFileSync(new URL('Code.gs', dir), 'utf8'), ctx, { filename: 'Code.gs' });
   env.advance = ms => { env.offset += ms; ctx.__off = env.offset; };
-  env.ctx = ctx; env.setup = () => ctx.setupPortal();
+  env.ctx = ctx; env.setup = () => ctx.setupPortal(); env.configureAdmin = (p = ADMIN_PASSCODE) => { st.props.ADMIN_PASSCODE = p; };
   env.raw = c => JSON.parse(ctx.doPost({ postData: { contents: c } }).t);
   env.call = (action, payload = {}, token = '') => env.raw(JSON.stringify({ action, token, payload }));
   return env;

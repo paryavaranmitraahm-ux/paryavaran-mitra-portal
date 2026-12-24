@@ -88,7 +88,7 @@ In the per-student folder name, characters other than letters, digits and `. _ @
 
 | Property | Purpose |
 |---|---|
-| `ADMIN_PASSCODE` | Admin login. Changing it signs out every admin session |
+| `ADMIN_PASSCODE` | Admin login. `setupPortal()` stores the placeholder `2026`, which is refused; admin access needs a private value of at least 8 characters. Changing it signs out every admin session |
 | `HMAC_SECRET` | Signs session tokens. Deleting it and running `setupPortal()` again signs everyone out |
 | `PIN_PEPPER` | Mixed into every PIN hash. If it is lost, every student needs a PIN reset |
 | `SPREADSHEET_ID`, `ROOT_FOLDER_ID`, `SUBMISSIONS_FOLDER_ID`, `HIGHLIGHTS_FOLDER_ID` | Resource IDs |
@@ -121,6 +121,7 @@ Response (always HTTP 200):
 | `RATE_LIMITED` | Too many attempts | Show the error; do not retry automatically |
 | `BUSY` | Script lock not available within 15 seconds. Nothing was written | Safe to retry |
 | `BAD_REQUEST` | Malformed, oversized or unknown request | Show the error |
+| `ADMIN_PASSCODE_UNCONFIGURED` | `loginAdmin` only: `ADMIN_PASSCODE` is missing, `2026`, or shorter than 8 characters after trimming | Show the error; the owner must update Script Properties. Do not retry automatically |
 | `CONFIG` | Setup is incomplete | Show the error; run `setupPortal()` |
 | `SERVER` | Unexpected failure | Show the error. Do not retry writes automatically |
 
@@ -196,6 +197,7 @@ Google itself can answer with an HTML page (quota, outage, wrong deployment acce
 
 - **Tokens** are `base64url({email, role, exp, v}).HMAC-SHA256`, valid for 7 days. `v` is the student's `tokenVersion`, or a fingerprint of the admin passcode.
 - **Revocation:** a PIN reset ends that student's sessions. Changing the passcode ends admin sessions. Rejecting a student takes effect on their next call, because status is read from the Sheet every time.
+- **Admin access fails closed.** While `ADMIN_PASSCODE` is unconfigured, `loginAdmin` returns `ADMIN_PASSCODE_UNCONFIGURED` and existing admin tokens fail with `AUTH`. The login check runs before the typed passcode is read and before the attempt counter, so the reply is the same for every guess and uses up no attempts.
 - **PINs** are stored as SHA-256 of salt, PIN and pepper. The pepper is not in the Sheet, so an exported copy cannot be brute-forced alone.
 - **Throttling** counts each attempt before checking it; a successful login clears the count. Apps Script does not expose the caller's IP, so limits are per account, or global for admin login and registration.
 

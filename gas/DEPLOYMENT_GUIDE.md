@@ -18,13 +18,15 @@ Do everything while signed in to the dedicated Paryavaran Mitra Google account o
 
 Running `setupPortal` again is safe. It never erases rows or replaces secrets.
 
-## 3. Change the admin passcode now
+## 3. Set the admin passcode (required)
 
-The initial passcode is `2026`. It is written in the source code, so treat it as public.
+**Admin sign-in does not work until you do this.** Setup stores the placeholder `2026`, which is public because it is in the source code. The portal refuses every admin sign-in while `ADMIN_PASSCODE` is missing, is `2026`, or is shorter than 8 characters. Spaces at the start or end do not count.
 
 1. Open **Project Settings** (gear icon) **> Script Properties > Edit script properties**.
-2. Change `ADMIN_PASSCODE` to a private number of at least 8 digits. Phones show a number pad on the admin login screen, so digits are easiest to type.
-3. Save. The change applies immediately.
+2. Change `ADMIN_PASSCODE` to a private value of at least 8 characters. **Use digits only if anyone will sign in from a phone:** the admin login field opens a number pad, which on many phones has no letters. Avoid guessable numbers such as birthdays, phone numbers or `12345678`.
+3. Save. The change applies immediately, with no new deployment.
+
+Changing the passcode later signs out every admin. Setting it back to `2026` or to a short value does the same and turns admin sign-in off again.
 
 Do not edit or delete `HMAC_SECRET` or `PIN_PEPPER`, and never share them. Without `PIN_PEPPER`, every student needs a PIN reset.
 
@@ -61,6 +63,7 @@ If `Setup.gs` or the tab columns changed, run `setupPortal` again first.
 | "The portal backend is not set up yet", or a tab, column or folder is missing | Run `setupPortal` |
 | The browser reports a CORS or network error | Check that access is **Anyone** and the URL ends in `/exec` |
 | Code changes have no effect | Publish a new version, as described above |
+| "Admin passcode has not been configured" | Set `ADMIN_PASSCODE` to at least 8 characters, as in step 3 |
 | Admin login is locked | Wait 15 minutes, or run `clearAdminLoginLock` in the editor |
 | A student is locked out or forgot the PIN | Reset the PIN from the admin dashboard |
 | Everyone must be signed out | Delete `HMAC_SECRET` in Script Properties, then run `setupPortal` |
