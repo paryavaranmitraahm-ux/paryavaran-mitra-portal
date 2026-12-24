@@ -12,6 +12,14 @@ import {
   Users,
   XCircle,
 } from 'lucide-react';
+import {
+  approvalPayload,
+  bulkDraft,
+  draftForGroup,
+  initialApprovalDraft,
+  targetHoursProblem,
+  type BulkResult,
+} from '../../lib/adminTools';
 import { formatShortDate } from '../../lib/notifications';
 import type {
   Proposal,
@@ -33,9 +41,14 @@ interface AdminQueueTabProps {
   announcements: WorkAnnouncement[];
   submissions: WorkSubmission[];
   proposals: Proposal[];
-  onReviewSubmission: (id: string, payload: ReviewSubmissionPayload) => Promise<void>;
+  onReviewSubmission: (id: string, payload: ReviewSubmissionPayload) => Promise<boolean>;
   onToggleStarPhoto: (submissionId: string, photoIndex: number) => Promise<void>;
   onUpdateVolunteerStatus: (email: string, payload: VolunteerStatusUpdatePayload) => Promise<void>;
+  onBulkApprove: (
+    volunteers: Volunteer[],
+    payloadFor: (volunteer: Volunteer) => VolunteerStatusUpdatePayload,
+    onProgress: (current: number, total: number) => void,
+  ) => Promise<BulkResult>;
   onReviewProposal: (id: string, payload: ReviewProposalPayload) => Promise<void>;
   onOpenLightbox: (photo: SubmissionPhoto, title: string, submissionId: string, photoIndex: number) => void;
 }
@@ -65,6 +78,7 @@ export function AdminQueueTab({
   onReviewSubmission,
   onToggleStarPhoto,
   onUpdateVolunteerStatus,
+  onBulkApprove,
   onReviewProposal,
   onOpenLightbox,
 }: AdminQueueTabProps) {
@@ -79,9 +93,18 @@ export function AdminQueueTab({
     Record<string, { groupId: string; targetHours: string; customEdited: boolean; busy?: boolean }>
   >({});
 
+  const [confirmReject, setConfirmReject] = useState<string | null>(null);
+
   const [proposalDrafts, setProposalDrafts] = useState<
     Record<string, { comment: string; busy?: boolean }>
   >({});
+
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [bulkGroupId, setBulkGroupId] = useState('');
+  const [bulkHours, setBulkHours] = useState('');
+  const [bulkConfirm, setBulkConfirm] = useState(false);
+  const [bulkProgress, setBulkProgress] = useState<{ current: number; total: number } | null>(null);
+  const [bulkSummary, setBulkSummary] = useState<BulkResult | null>(null);
 
   const pendingSubmissions = submissions.filter((s) => s.status === 'Pending');
   const pendingRegistrations = volunteers.filter((v) => v.accountStatus === 'Pending');
@@ -141,22 +164,46 @@ export function AdminQueueTab({
     }
 
     setReviewDraft(sub.id, { busy: true, error: undefined }, sub);
-    await onReviewSubmission(sub.id, {
+    const saved = await onReviewSubmission(sub.id, {
       decision,
       approvedHours: decision === 'Approved' ? parsedHours : undefined,
       adminNote: draft.adminNote.trim(),
     });
-    setReviewDraft(sub.id, { busy: false }, sub);
+    if (!saved) return setReviewDraft(sub.id, { busy: false }, sub);
+    // Forget the draft, so a resubmitted log starts from its new hours.
+    setReviewDrafts(({ [sub.id]: _done, ...rest }) => rest);
   };
 
   const getApprovalDraft = (vol: Volunteer) => {
-    if (approvalDrafts[vol.email]) return approvalDrafts[vol.email];
-    const defaultGroup = groups[0] ?? null;
-    return {
-      groupId: defaultGroup?.id ?? '',
-      targetHours: String(defaultGroup?.defaultTargetHours ?? vol.targetHours ?? 30),
-      customEdited: false,
-    };
+    return approvalDrafts[vol.email] ?? initialApprovalDraft(vol);
+  };
+
+  const selectedRegistrations = pendingRegistrations.filter((v) => selected.has(v.email));
+  const bulkHoursError = targetHoursProblem(bulkHours);
+  const bulkBusy = bulkProgress !== null;
+
+  const toggleSelected = (email: string) => {
+    setBulkConfirm(false);
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (!next.delete(email)) next.add(email);
+      return next;
+    });
+  };
+
+  const handleBulkApprove = async () => {
+    if (bulkHoursError || selectedRegistrations.length === 0) return;
+    setBulkConfirm(false);
+    setBulkSummary(null);
+    setBulkProgress({ current: 1, total: selectedRegistrations.length });
+    const result = await onBulkApprove(
+      selectedRegistrations,
+      (vol) => approvalPayload(bulkDraft(vol, groups, bulkGroupId, bulkHours), 'Approved'),
+      (current, total) => setBulkProgress({ current, total }),
+    );
+    setBulkProgress(null);
+    setBulkSummary(result);
+    setSelected(new Set(result.failed.map((f) => f.email)));
   };
 
   const handleApproveVolunteer = async (vol: Volunteer, status: 'Approved' | 'Rejected') => {
@@ -165,15 +212,8 @@ export function AdminQueueTab({
       ...prev,
       [vol.email]: { ...draft, busy: true },
     }));
-    const parsedTarget = Number.parseFloat(draft.targetHours);
-    const safeTarget = Number.isFinite(parsedTarget) && parsedTarget >= 0 ? parsedTarget : 0;
 
-    await onUpdateVolunteerStatus(vol.email, {
-      status,
-      groupId: status === 'Approved' ? draft.groupId || null : undefined,
-      targetHours: status === 'Approved' ? safeTarget : undefined,
-      customTarget: status === 'Approved' ? draft.customEdited : false,
-    });
+    await onUpdateVolunteerStatus(vol.email, approvalPayload(draft, status));
     setApprovalDrafts((prev) => ({
       ...prev,
       [vol.email]: { ...draft, busy: false },
@@ -308,6 +348,14 @@ export function AdminQueueTab({
               const linkedDriveTitle = getAnnouncementTitle(announcements, sub.announcementId);
               const expectedHrs = getAnnouncementExpectedHours(announcements, sub.announcementId);
               const linkedPropTitle = getProposalTitle(proposals, sub.proposalId);
+              const otherLogs = sub.announcementId
+                ? submissions.filter(
+                    (o) =>
+                      o.id !== sub.id &&
+                      o.volunteerEmail === sub.volunteerEmail &&
+                      o.announcementId === sub.announcementId,
+                  )
+                : [];
               const parsedDraftHrs = Number.parseFloat(draft.approvedHours);
               const isAdjusted =
                 Number.isFinite(parsedDraftHrs) && parsedDraftHrs !== sub.claimedHours;
@@ -355,6 +403,17 @@ export function AdminQueueTab({
                           )}
                         </div>
                       </div>
+
+                      {otherLogs.length > 0 && (
+                        <p
+                          role="alert"
+                          className="rounded-xl border border-[#B45309]/35 bg-[#FDF6EC] px-3.5 py-2.5 text-xs font-medium text-[#7C2D12]"
+                        >
+                          Check before approving: this student has {otherLogs.length} other log
+                          {otherLogs.length > 1 ? 's' : ''} for this drive (
+                          {otherLogs.map((o) => `${o.claimedHours} hrs, ${o.status}`).join('; ')}).
+                        </p>
+                      )}
 
                       <dl className="flex flex-wrap gap-x-5 gap-y-2 border-y border-[#0F291E]/8 py-3 text-xs text-[#4A5D54]">
                         <div className="inline-flex items-center gap-1.5">
@@ -432,7 +491,7 @@ export function AdminQueueTab({
                                 <button
                                   type="button"
                                   onClick={() => onToggleStarPhoto(sub.id, idx)}
-                                  className={`inline-flex min-h-[34px] items-center justify-center gap-1.5 rounded-full px-3 py-1 font-mono text-[10px] uppercase tracking-[0.08em] transition ${
+                                  className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full px-3 py-1 font-mono text-[10px] uppercase tracking-[0.08em] transition ${
                                     photo.starred
                                       ? 'bg-[#0A1D15] text-[#E4C892]'
                                       : 'border border-[#0F291E]/15 bg-white text-[#4A5D54] hover:border-[#B88B4A] hover:text-[#0F291E]'
@@ -545,6 +604,136 @@ export function AdminQueueTab({
       {/* 2. New Registrations (Orientation-Day) Sub-Tab */}
       {subTab === 'registrations' && (
         <div className="space-y-4">
+          {bulkSummary && (
+            <div
+              role="status"
+              className="rounded-2xl border border-[#0F291E]/12 bg-[#FCFBF8] px-4 py-3 text-xs text-[#2A4035]"
+            >
+              <p className="font-semibold text-[#0F291E]">
+                {bulkSummary.approved} approved
+                {bulkSummary.failed.length > 0 && `, ${bulkSummary.failed.length} not approved`}
+                {bulkSummary.notAttempted > 0 && `, ${bulkSummary.notAttempted} not tried`}.
+              </p>
+              {bulkSummary.failed.map((f) => (
+                <p key={f.email} className="mt-1 text-[#9A3412]">
+                  {f.name}: {f.error}
+                </p>
+              ))}
+            </div>
+          )}
+
+          {pendingRegistrations.length > 0 && (
+            <div className="space-y-3 rounded-2xl border border-[#B88B4A]/35 bg-[#FDF6EC] p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label className="inline-flex min-h-[44px] cursor-pointer items-center gap-3 text-sm font-medium text-[#0F291E]">
+                  <input
+                    type="checkbox"
+                    disabled={bulkBusy}
+                    checked={selectedRegistrations.length === pendingRegistrations.length}
+                    onChange={(e) => {
+                      setBulkConfirm(false);
+                      setSelected(
+                        new Set(e.target.checked ? pendingRegistrations.map((v) => v.email) : []),
+                      );
+                    }}
+                    className="h-5 w-5 accent-[#0A1D15]"
+                  />
+                  <span>Select All Pending ({pendingRegistrations.length})</span>
+                </label>
+                {bulkProgress ? (
+                  <p role="status" className="font-mono text-xs font-semibold text-[#0F291E]">
+                    Approving {bulkProgress.current} of {bulkProgress.total}… keep this page open
+                  </p>
+                ) : (
+                  selectedRegistrations.length === 0 && (
+                    <p className="text-xs text-[#4A5D54]">Tick students to approve them together.</p>
+                  )
+                )}
+              </div>
+
+              {selectedRegistrations.length > 0 && !bulkBusy && (
+                <>
+                  <div className="grid gap-3 sm:grid-cols-[1fr_190px]">
+                    <div>
+                      <label htmlFor="bulk-group" className="pm-mono-label block text-[#2A4035]">
+                        Group for everyone selected
+                      </label>
+                      <select
+                        id="bulk-group"
+                        value={bulkGroupId}
+                        onChange={(e) => {
+                          setBulkGroupId(e.target.value);
+                          setBulkConfirm(false);
+                        }}
+                        className="mt-1.5 min-h-[44px] w-full rounded-xl border border-[#0F291E]/18 bg-white px-3 py-2 text-sm text-[#0F291E] focus:border-[#B88B4A] focus:outline-none"
+                      >
+                        <option value="">No Group Assigned (keeps any existing group)</option>
+                        {groups.map((g) => (
+                          <option key={g.id} value={g.id}>
+                            {g.name} ({g.defaultTargetHours} hrs default)
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label htmlFor="bulk-hours" className="pm-mono-label block text-[#2A4035]">
+                        Target Hours (Optional)
+                      </label>
+                      <input
+                        id="bulk-hours"
+                        type="number"
+                        min="0"
+                        max="500"
+                        value={bulkHours}
+                        onChange={(e) => {
+                          setBulkHours(e.target.value);
+                          setBulkConfirm(false);
+                        }}
+                        placeholder={String(
+                          groups.find((g) => g.id === bulkGroupId)?.defaultTargetHours ?? 'Default',
+                        )}
+                        className="mt-1.5 min-h-[44px] w-full rounded-xl border border-[#0F291E]/18 bg-white px-3 py-2 font-mono text-sm text-[#0F291E] focus:border-[#B88B4A] focus:outline-none"
+                      />
+                    </div>
+                  </div>
+                  {bulkHoursError && (
+                    <p role="alert" className="text-xs font-medium text-[#9A3412]">
+                      {bulkHoursError}
+                    </p>
+                  )}
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <button
+                      type="button"
+                      disabled={Boolean(bulkHoursError)}
+                      onClick={bulkConfirm ? handleBulkApprove : () => setBulkConfirm(true)}
+                      className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#0A1D15] px-6 py-2.5 font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-[#FCFBF8] transition hover:bg-[#17382A] disabled:opacity-60"
+                    >
+                      <CheckCircle2 className="h-4 w-4 text-[#D6B072]" aria-hidden="true" />
+                      <span>
+                        {bulkConfirm ? 'Yes, Approve' : 'Approve Selected'} (
+                        {selectedRegistrations.length})
+                      </span>
+                    </button>
+                    {bulkConfirm && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => setBulkConfirm(false)}
+                          className="min-h-[44px] rounded-full border border-[#0F291E]/18 bg-white px-5 text-xs font-medium text-[#0F291E]"
+                        >
+                          Cancel
+                        </button>
+                        <p className="text-xs font-medium text-[#7C2D12]">
+                          Group: {groups.find((g) => g.id === bulkGroupId)?.name ?? 'no change'}
+                        </p>
+                      </>
+                    )}
+                  </div>
+                </>
+              )}
+            </div>
+          )}
+
           {pendingRegistrations.length === 0 ? (
             <div className="rounded-3xl border border-dashed border-[#0F291E]/18 bg-[#FCFBF8] px-6 py-14 text-center">
               <CheckCircle2 className="mx-auto h-8 w-8 text-[#14532D]" aria-hidden="true" />
@@ -564,7 +753,17 @@ export function AdminQueueTab({
                   className="overflow-hidden rounded-3xl border border-[#0F291E]/12 bg-[#FCFBF8]"
                 >
                   <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#0F291E]/10 px-5 py-5 sm:px-6">
-                    <div>
+                    <label className="-my-2 inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center">
+                      <input
+                        type="checkbox"
+                        aria-label={`Select ${vol.fullName}`}
+                        disabled={bulkBusy}
+                        checked={selected.has(vol.email)}
+                        onChange={() => toggleSelected(vol.email)}
+                        className="h-5 w-5 accent-[#0A1D15]"
+                      />
+                    </label>
+                    <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2.5">
                         <h2 className="font-display text-2xl font-medium text-[#0F291E]">
                           {vol.fullName}
@@ -573,11 +772,11 @@ export function AdminQueueTab({
                           {vol.volunteerId}
                         </span>
                       </div>
-                      <p className="mt-1 text-xs text-[#4A5D54]">
+                      <p className="mt-1 break-all text-xs text-[#4A5D54]">
                         {vol.email} · {vol.gender} · Registered {formatShortDate(vol.createdAt)}
                       </p>
                     </div>
-                    <span className="rounded-full border border-[#B88B4A]/35 bg-[#FDF6EC] px-3 py-1 font-mono text-[10px] uppercase tracking-[0.1em] text-[#997035]">
+                    <span className="hidden rounded-full border border-[#B88B4A]/35 bg-[#FDF6EC] px-3 py-1 font-mono text-[10px] uppercase tracking-[0.1em] text-[#997035] sm:inline">
                       Pending Orientation
                     </span>
                   </div>
@@ -650,20 +849,10 @@ export function AdminQueueTab({
                             id={`group-select-${vol.volunteerId}`}
                             value={draft.groupId}
                             onChange={(e) => {
-                              const nextGroupId = e.target.value;
-                              const nextGroup = groups.find((g) => g.id === nextGroupId);
-                              setApprovalDrafts((prev) => ({
-                                ...prev,
-                                [vol.email]: {
-                                  groupId: nextGroupId,
-                                  targetHours: nextGroup
-                                    ? String(nextGroup.defaultTargetHours)
-                                    : draft.targetHours,
-                                  customEdited: false,
-                                },
-                              }));
+                              const next = draftForGroup(vol, groups, e.target.value);
+                              setApprovalDrafts((prev) => ({ ...prev, [vol.email]: next }));
                             }}
-                            className="mt-1.5 min-h-[42px] w-full rounded-xl border border-[#0F291E]/18 bg-white px-3 py-2 text-sm text-[#0F291E] focus:border-[#B88B4A] focus:outline-none"
+                            className="mt-1.5 min-h-[44px] w-full rounded-xl border border-[#0F291E]/18 bg-white px-3 py-2 text-sm text-[#0F291E] focus:border-[#B88B4A] focus:outline-none"
                           >
                             <option value="">No Group Assigned</option>
                             {groups.map((g) => (
@@ -698,7 +887,7 @@ export function AdminQueueTab({
                                 },
                               }))
                             }
-                            className="mt-1.5 min-h-[42px] w-full rounded-xl border border-[#0F291E]/18 bg-white px-3 py-2 font-mono text-sm font-semibold tabular-nums text-[#0F291E] focus:border-[#B88B4A] focus:outline-none"
+                            className="mt-1.5 min-h-[44px] w-full rounded-xl border border-[#0F291E]/18 bg-white px-3 py-2 font-mono text-sm font-semibold tabular-nums text-[#0F291E] focus:border-[#B88B4A] focus:outline-none"
                           />
                         </div>
                       </div>
@@ -706,7 +895,7 @@ export function AdminQueueTab({
                       <div className="mt-4 flex flex-wrap gap-2.5">
                         <button
                           type="button"
-                          disabled={draft.busy}
+                          disabled={draft.busy || bulkBusy}
                           onClick={() => handleApproveVolunteer(vol, 'Approved')}
                           className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-[#0A1D15] px-6 py-2.5 font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-[#FCFBF8] transition hover:bg-[#17382A] disabled:opacity-60"
                         >
@@ -715,13 +904,26 @@ export function AdminQueueTab({
                         </button>
                         <button
                           type="button"
-                          disabled={draft.busy}
-                          onClick={() => handleApproveVolunteer(vol, 'Rejected')}
+                          disabled={draft.busy || bulkBusy}
+                          onClick={() => {
+                            if (confirmReject !== vol.email) return setConfirmReject(vol.email);
+                            setConfirmReject(null);
+                            void handleApproveVolunteer(vol, 'Rejected');
+                          }}
                           className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-[#9A3412]/30 bg-white px-5 py-2.5 font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-[#9A3412] transition hover:bg-[#FDF6EC] disabled:opacity-60"
                         >
                           <XCircle className="h-4 w-4" aria-hidden="true" />
-                          <span>Reject</span>
+                          <span>{confirmReject === vol.email ? 'Yes, Reject' : 'Reject'}</span>
                         </button>
+                        {confirmReject === vol.email && (
+                          <button
+                            type="button"
+                            onClick={() => setConfirmReject(null)}
+                            className="min-h-[44px] rounded-full border border-[#0F291E]/18 bg-white px-5 text-xs font-medium text-[#0F291E]"
+                          >
+                            Keep Pending
+                          </button>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -742,7 +944,7 @@ export function AdminQueueTab({
             <button
               type="button"
               onClick={() => setShowProposalHistory((v) => !v)}
-              className="min-h-[38px] rounded-full border border-[#0F291E]/18 bg-[#FCFBF8] px-4 py-1.5 font-mono text-[10.5px] uppercase tracking-[0.1em] text-[#0F291E] transition hover:border-[#B88B4A]"
+              className="min-h-[44px] rounded-full border border-[#0F291E]/18 bg-[#FCFBF8] px-4 py-1.5 font-mono text-[10.5px] uppercase tracking-[0.1em] text-[#0F291E] transition hover:border-[#B88B4A]"
             >
               {showProposalHistory
                 ? `View Pending (${pendingProposals.length})`
@@ -824,7 +1026,7 @@ export function AdminQueueTab({
                             }))
                           }
                           placeholder="e.g., Approved for January cycle. Coordinate timing with Thaltej office."
-                          className="mt-1.5 min-h-[42px] w-full rounded-xl border border-[#0F291E]/18 bg-white px-3.5 py-2 text-sm text-[#0F291E] focus:border-[#B88B4A] focus:outline-none"
+                          className="mt-1.5 min-h-[44px] w-full rounded-xl border border-[#0F291E]/18 bg-white px-3.5 py-2 text-sm text-[#0F291E] focus:border-[#B88B4A] focus:outline-none"
                         />
                       </div>
                       <div className="flex flex-wrap gap-2.5">

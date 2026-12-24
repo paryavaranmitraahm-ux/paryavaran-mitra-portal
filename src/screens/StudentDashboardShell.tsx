@@ -120,7 +120,9 @@ export function StudentDashboardShell({ volunteer, onLogout }: StudentDashboardS
   const joinedOpenAnnouncements = useMemo(
     () =>
       bootstrap?.announcements.filter(
-        (a) => a.status === 'Open' && a.joinedEmails.includes(currentVolunteer.email),
+        (a) =>
+          a.joinedEmails.includes(currentVolunteer.email) &&
+          !bootstrap.submissions.some((s) => s.announcementId === a.id),
       ) ?? [],
     [bootstrap, currentVolunteer.email],
   );
@@ -295,7 +297,7 @@ export function StudentDashboardShell({ volunteer, onLogout }: StudentDashboardS
           <button
             type="button"
             onClick={onLogout}
-            className="mt-4 inline-flex min-h-[40px] w-full items-center justify-center gap-2 rounded-full border border-[#D6B072]/28 bg-[#10291F] px-3 py-2 font-mono text-[11px] uppercase tracking-[0.12em] text-[#FCFBF8] transition hover:border-[#D6B072] hover:bg-[#17382A]"
+            className="mt-4 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border border-[#D6B072]/28 bg-[#10291F] px-3 py-2 font-mono text-[11px] uppercase tracking-[0.12em] text-[#FCFBF8] transition hover:border-[#D6B072] hover:bg-[#17382A]"
           >
             <LogOut className="h-3.5 w-3.5 text-[#D6B072]" aria-hidden="true" />
             <span>Sign Out</span>
@@ -330,7 +332,7 @@ export function StudentDashboardShell({ volunteer, onLogout }: StudentDashboardS
             <button
               type="button"
               onClick={onLogout}
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-[#0F291E]/18 bg-[#FCFBF8] px-3.5 py-1.5 font-mono text-[10.5px] uppercase tracking-[0.1em] text-[#0F291E] transition hover:border-[#B88B4A] lg:hidden"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-[#0F291E]/18 bg-[#FCFBF8] px-3.5 py-1.5 font-mono text-[10.5px] uppercase tracking-[0.1em] text-[#0F291E] transition hover:border-[#B88B4A] lg:hidden"
             >
               <LogOut className="h-3.5 w-3.5 text-[#997035]" aria-hidden="true" />
               <span>Sign Out</span>
@@ -344,7 +346,7 @@ export function StudentDashboardShell({ volunteer, onLogout }: StudentDashboardS
               <Loader2 className="h-5 w-5 animate-spin text-[#B88B4A]" aria-hidden="true" />
               <span className="pm-mono-label text-[#4A5D54]">Loading volunteer workspace…</span>
             </div>
-          ) : loadError || !bootstrap ? (
+          ) : !bootstrap ? (
             <div
               role="alert"
               className="rounded-2xl border border-[#9A3412]/30 bg-[#FDF6EC] p-5 text-sm text-[#9A3412]"
@@ -353,6 +355,21 @@ export function StudentDashboardShell({ volunteer, onLogout }: StudentDashboardS
             </div>
           ) : (
             <>
+              {loadError && (
+                <div
+                  role="alert"
+                  className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#9A3412]/30 bg-[#FDF6EC] px-4 py-3 text-xs text-[#9A3412]"
+                >
+                  <span>Could not refresh: {loadError}</span>
+                  <button
+                    type="button"
+                    onClick={() => void refreshBootstrap()}
+                    className="min-h-[44px] rounded-full border border-[#9A3412]/30 bg-white px-5 font-medium"
+                  >
+                    Retry
+                  </button>
+                </div>
+              )}
               {activeTab === 'home' && (
                 <StudentHomeTab
                   volunteer={bootstrap.volunteer}
@@ -373,6 +390,7 @@ export function StudentDashboardShell({ volunteer, onLogout }: StudentDashboardS
                 <StudentOpenWorkTab
                   volunteerEmail={bootstrap.volunteer.email}
                   announcements={bootstrap.announcements}
+                  submissions={bootstrap.submissions}
                   unreadAnnouncementIds={notifications.unreadAnnouncementIds}
                   onRequestJoin={(ann) => {
                     setJoinError(null);

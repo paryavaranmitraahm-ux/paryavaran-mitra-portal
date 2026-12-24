@@ -25,6 +25,8 @@ export const BRANDING = {
     youthName: 'Green Catalyst',
   },
   vision: 'To create a sustainable and climate-resilient society.',
+  mission:
+    'Striving for sustained and inclusive economic growth, social development, and environmental protection.',
   logoPath: '/logo.png',
   impactHighlights: [
     { label: 'Founded', value: '1997', detail: 'Ahmedabad, Gujarat' },

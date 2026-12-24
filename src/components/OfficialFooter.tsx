@@ -61,7 +61,7 @@ export function OfficialFooter({ compact = false }: OfficialFooterProps) {
             >
               <a
                 href={`mailto:${BRANDING.email}`}
-                className="inline-flex items-center gap-1.5 text-[#FCFBF8] underline-offset-4 transition hover:text-[#E4C892] hover:underline"
+                className="inline-flex min-h-[44px] items-center gap-1.5 text-[#FCFBF8] underline-offset-4 transition hover:text-[#E4C892] hover:underline"
               >
                 <Mail className="h-3.5 w-3.5 shrink-0 text-[#D6B072]" aria-hidden="true" />
                 <span>{BRANDING.email}</span>
@@ -83,13 +83,13 @@ export function OfficialFooter({ compact = false }: OfficialFooterProps) {
           {!compact && (
             <div className="md:col-span-3">
               <p className="pm-mono-label text-[#D6B072]">Official Websites</p>
-              <ul className="mt-3 space-y-2.5 text-xs">
+              <ul className="mt-1 text-xs">
                 <li>
                   <a
                     href={BRANDING.websites.main}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1.5 text-[#FCFBF8] underline-offset-4 transition hover:text-[#E4C892] hover:underline"
+                    className="inline-flex min-h-[44px] items-center gap-1.5 text-[#FCFBF8] underline-offset-4 transition hover:text-[#E4C892] hover:underline"
                   >
                     <span>{BRANDING.websites.mainLabel}</span>
                     <ExternalLink className="h-3 w-3 shrink-0 text-[#D6B072]" aria-hidden="true" />
@@ -100,7 +100,7 @@ export function OfficialFooter({ compact = false }: OfficialFooterProps) {
                     href={BRANDING.websites.youth}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1.5 text-[#FCFBF8] underline-offset-4 transition hover:text-[#E4C892] hover:underline"
+                    className="inline-flex min-h-[44px] items-center gap-1.5 text-[#FCFBF8] underline-offset-4 transition hover:text-[#E4C892] hover:underline"
                   >
                     <span>
                       {BRANDING.websites.youthName} ({BRANDING.websites.youthLabel})
@@ -120,6 +120,7 @@ export function OfficialFooter({ compact = false }: OfficialFooterProps) {
           <p className="font-display text-sm italic text-[#D6B072]/90">
             &ldquo;{BRANDING.vision}&rdquo;
           </p>
+          {!compact && <p className="max-w-xl text-xs">Mission: {BRANDING.mission}</p>}
         </div>
       </div>
     </footer>

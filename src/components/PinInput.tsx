@@ -89,7 +89,7 @@ export function PinInput({
           type="button"
           onClick={() => setVisible((prev) => !prev)}
           aria-label={visible ? `Hide ${label}` : `Show ${label}`}
-          className="inline-flex min-h-[32px] items-center gap-1.5 rounded-full px-2.5 font-mono text-[10px] uppercase tracking-[0.12em] text-[#4A5D54] transition hover:bg-[#EFECE3] hover:text-[#0F291E] focus-visible:outline-2"
+          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-2.5 font-mono text-[10px] uppercase tracking-[0.12em] text-[#4A5D54] transition hover:bg-[#EFECE3] hover:text-[#0F291E] focus-visible:outline-2"
         >
           {visible ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
           <span>{visible ? 'Hide' : 'Show'}</span>

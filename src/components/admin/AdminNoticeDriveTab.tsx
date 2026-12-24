@@ -207,7 +207,7 @@ export function AdminNoticeDriveTab({
             href={storageStats.submissionsFolderUrl}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex min-h-[40px] items-center gap-2 rounded-full border border-[#0F291E]/18 bg-white px-4 py-2 font-mono text-[10.5px] uppercase tracking-[0.1em] text-[#0F291E] transition hover:border-[#B88B4A]"
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#0F291E]/18 bg-white px-4 py-2 font-mono text-[10.5px] uppercase tracking-[0.1em] text-[#0F291E] transition hover:border-[#B88B4A]"
           >
             <span>Open Drive Submissions Folder</span>
             <ExternalLink className="h-3.5 w-3.5 text-[#997035]" aria-hidden="true" />
@@ -362,7 +362,7 @@ export function AdminNoticeDriveTab({
                     type="button"
                     onClick={() => onToggleStarPhoto(item.submissionId, item.photoIndex)}
                     aria-label="Remove star from photo"
-                    className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#0A1D15] text-[#D6B072] hover:bg-[#17382A]"
+                    className="relative inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full after:absolute after:-inset-2 bg-[#0A1D15] text-[#D6B072] hover:bg-[#17382A]"
                   >
                     <Star className="h-3.5 w-3.5" fill="currentColor" aria-hidden="true" />
                   </button>

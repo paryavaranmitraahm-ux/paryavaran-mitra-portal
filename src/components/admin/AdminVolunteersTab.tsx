@@ -2,16 +2,20 @@ import { useState } from 'react';
 import {
   Check,
   Copy,
+  Download,
   KeyRound,
   Search,
   Star,
   X,
 } from 'lucide-react';
+import { volunteersToCsv } from '../../lib/adminTools';
 import { formatShortDate } from '../../lib/notifications';
 import type {
   SubmissionPhoto,
   Volunteer,
+  ReviewSubmissionPayload,
   VolunteerGroup,
+  VolunteerStatusUpdatePayload,
   VolunteerTargetHoursPayload,
   WorkSubmission,
 } from '../../types/portal';
@@ -22,6 +26,8 @@ interface AdminVolunteersTabProps {
   submissions: WorkSubmission[];
   onUpdateTargetHours: (email: string, payload: VolunteerTargetHoursPayload) => Promise<void>;
   onResetPin: (email: string) => Promise<string | null>;
+  onUpdateVolunteerStatus: (email: string, payload: VolunteerStatusUpdatePayload) => Promise<void>;
+  onReviewSubmission: (id: string, payload: ReviewSubmissionPayload) => Promise<boolean>;
   onToggleStarPhoto: (submissionId: string, photoIndex: number) => Promise<void>;
   onOpenLightbox: (photo: SubmissionPhoto, title: string, submissionId: string, photoIndex: number) => void;
 }
@@ -32,12 +38,17 @@ export function AdminVolunteersTab({
   submissions,
   onUpdateTargetHours,
   onResetPin,
+  onUpdateVolunteerStatus,
+  onReviewSubmission,
   onToggleStarPhoto,
   onOpenLightbox,
 }: AdminVolunteersTabProps) {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'All' | 'Approved' | 'Pending' | 'Rejected'>('All');
   const [groupFilter, setGroupFilter] = useState<string>('All');
+  const [hoursEdit, setHoursEdit] = useState<{ id: string; hours: string } | null>(null);
+  const [savingHours, setSavingHours] = useState(false);
+  const [approving, setApproving] = useState(false);
   const [selectedEmail, setSelectedEmail] = useState<string | null>(null);
 
   const [editGroupId, setEditGroupId] = useState<string>('');
@@ -69,6 +80,19 @@ export function AdminVolunteersTab({
     );
   });
 
+  const handleExportCsv = () => {
+    // The BOM makes Excel read names in any script correctly.
+    const blob = new Blob(['\uFEFF', volunteersToCsv(filtered, groups)], {
+      type: 'text/csv;charset=utf-8',
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `paryavaran-mitra-volunteers-${new Date().toLocaleDateString('en-CA')}.csv`;
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 0);
+  };
+
   const selectedVolunteer = selectedEmail
     ? volunteers.find((v) => v.email === selectedEmail) ?? null
     : null;
@@ -76,7 +100,32 @@ export function AdminVolunteersTab({
     ? submissions.filter((s) => s.volunteerEmail === selectedVolunteer.email)
     : [];
 
+  const handleApproveRejected = async (vol: Volunteer) => {
+    setApproving(true);
+    await onUpdateVolunteerStatus(vol.email, {
+      status: 'Approved',
+      groupId: vol.groupId,
+      targetHours: vol.targetHours,
+      customTarget: vol.customTarget !== null,
+    });
+    setApproving(false);
+  };
+
+  const handleSaveHours = async (sub: WorkSubmission) => {
+    const hours = Number(hoursEdit?.hours);
+    if (!hoursEdit?.hours.trim() || !Number.isFinite(hours) || hours < 0 || hours > 500) return;
+    setSavingHours(true);
+    const saved = await onReviewSubmission(sub.id, {
+      decision: 'Approved',
+      approvedHours: hours,
+      adminNote: sub.adminNote ?? '',
+    });
+    setSavingHours(false);
+    if (saved) setHoursEdit(null);
+  };
+
   const openDetail = (vol: Volunteer) => {
+    setHoursEdit(null);
     setSelectedEmail(vol.email);
     setEditGroupId(vol.groupId ?? '');
     setEditTargetHours(String(vol.targetHours));
@@ -129,6 +178,15 @@ export function AdminVolunteersTab({
           Search registered students, review verified approved hours for offline certificates, and
           manage target hours or PIN resets.
         </p>
+        <button
+          type="button"
+          onClick={handleExportCsv}
+          disabled={filtered.length === 0}
+          className="mt-3 inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#0F291E]/18 bg-[#FCFBF8] px-5 py-2 font-mono text-[11px] font-medium uppercase tracking-[0.1em] text-[#0F291E] transition hover:border-[#B88B4A] disabled:opacity-60"
+        >
+          <Download className="h-4 w-4 text-[#997035]" aria-hidden="true" />
+          <span>Export Filtered CSV ({filtered.length})</span>
+        </button>
       </div>
 
       {/* Search & Filters */}
@@ -143,7 +201,7 @@ export function AdminVolunteersTab({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search by name, PM-XXXX, email, college, or area…"
-            className="min-h-[42px] w-full rounded-xl border border-[#0F291E]/15 bg-[#F6F3EC] pl-10 pr-3 text-sm text-[#0F291E] focus:border-[#B88B4A] focus:bg-white focus:outline-none"
+            className="min-h-[44px] w-full rounded-xl border border-[#0F291E]/15 bg-[#F6F3EC] pl-10 pr-3 text-sm text-[#0F291E] focus:border-[#B88B4A] focus:bg-white focus:outline-none"
           />
         </div>
 
@@ -151,7 +209,7 @@ export function AdminVolunteersTab({
           aria-label="Filter by status"
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value as typeof statusFilter)}
-          className="min-h-[42px] rounded-xl border border-[#0F291E]/15 bg-[#F6F3EC] px-3 text-xs font-medium text-[#0F291E] focus:border-[#B88B4A] focus:outline-none"
+          className="min-h-[44px] rounded-xl border border-[#0F291E]/15 bg-[#F6F3EC] px-3 text-xs font-medium text-[#0F291E] focus:border-[#B88B4A] focus:outline-none"
         >
           <option value="All">All Statuses</option>
           <option value="Approved">Approved</option>
@@ -163,7 +221,7 @@ export function AdminVolunteersTab({
           aria-label="Filter by group"
           value={groupFilter}
           onChange={(e) => setGroupFilter(e.target.value)}
-          className="min-h-[42px] rounded-xl border border-[#0F291E]/15 bg-[#F6F3EC] px-3 text-xs font-medium text-[#0F291E] focus:border-[#B88B4A] focus:outline-none"
+          className="min-h-[44px] rounded-xl border border-[#0F291E]/15 bg-[#F6F3EC] px-3 text-xs font-medium text-[#0F291E] focus:border-[#B88B4A] focus:outline-none"
         >
           <option value="All">All Groups</option>
           {groups.map((g) => (
@@ -339,7 +397,7 @@ export function AdminVolunteersTab({
                 type="button"
                 onClick={() => setSelectedEmail(null)}
                 aria-label="Close volunteer detail"
-                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#10291F] text-[#D6B072] transition hover:bg-[#17382A]"
+                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#10291F] text-[#D6B072] transition hover:bg-[#17382A]"
               >
                 <X className="h-5 w-5" aria-hidden="true" />
               </button>
@@ -361,6 +419,22 @@ export function AdminVolunteersTab({
                   </p>
                 </div>
               </div>
+
+              {selectedVolunteer.accountStatus === 'Rejected' && (
+                <div className="rounded-2xl border border-[#B45309]/35 bg-[#FDF6EC] p-4">
+                  <p className="text-xs text-[#7C2D12]">
+                    This registration was rejected. Approve it if that was a mistake.
+                  </p>
+                  <button
+                    type="button"
+                    disabled={approving}
+                    onClick={() => handleApproveRejected(selectedVolunteer)}
+                    className="mt-2.5 min-h-[44px] rounded-full bg-[#0A1D15] px-5 py-2 font-mono text-[10.5px] uppercase tracking-[0.12em] text-[#FCFBF8] hover:bg-[#17382A] disabled:opacity-60"
+                  >
+                    {approving ? 'Approving…' : 'Approve This Volunteer'}
+                  </button>
+                </div>
+              )}
 
               {/* Profile Details */}
               <dl className="grid gap-3.5 rounded-2xl border border-[#0F291E]/10 bg-white p-4 text-xs sm:grid-cols-2">
@@ -431,7 +505,7 @@ export function AdminVolunteersTab({
                           if (g) setEditTargetHours(String(g.defaultTargetHours));
                         }
                       }}
-                      className="mt-1.5 min-h-[42px] w-full rounded-xl border border-[#0F291E]/18 bg-white px-3 text-xs text-[#0F291E]"
+                      className="mt-1.5 min-h-[44px] w-full rounded-xl border border-[#0F291E]/18 bg-white px-3 text-xs text-[#0F291E]"
                     >
                       <option value="">Unassigned</option>
                       {groups.map((g) => (
@@ -459,12 +533,12 @@ export function AdminVolunteersTab({
                         setEditTargetHours(e.target.value);
                         setEditCustomTarget(true);
                       }}
-                      className="mt-1.5 min-h-[42px] w-full rounded-xl border border-[#0F291E]/18 bg-white px-3 font-mono text-sm font-semibold tabular-nums text-[#0F291E]"
+                      className="mt-1.5 min-h-[44px] w-full rounded-xl border border-[#0F291E]/18 bg-white px-3 font-mono text-sm font-semibold tabular-nums text-[#0F291E]"
                     />
                   </div>
                 </div>
 
-                <label className="flex items-center gap-2 text-xs text-[#2A4035]">
+                <label className="flex min-h-[44px] items-center gap-2 text-xs text-[#2A4035]">
                   <input
                     type="checkbox"
                     checked={editCustomTarget}
@@ -485,7 +559,7 @@ export function AdminVolunteersTab({
                   type="button"
                   disabled={savingTarget}
                   onClick={handleSaveTarget}
-                  className="min-h-[42px] rounded-full bg-[#0A1D15] px-5 py-2 font-mono text-[10.5px] uppercase tracking-[0.12em] text-[#FCFBF8] transition hover:bg-[#17382A] disabled:opacity-60"
+                  className="min-h-[44px] rounded-full bg-[#0A1D15] px-5 py-2 font-mono text-[10.5px] uppercase tracking-[0.12em] text-[#FCFBF8] transition hover:bg-[#17382A] disabled:opacity-60"
                 >
                   {savingTarget ? 'Saving…' : 'Save Group & Target Hours'}
                 </button>
@@ -504,7 +578,7 @@ export function AdminVolunteersTab({
                     <button
                       type="button"
                       onClick={() => setConfirmPinReset(true)}
-                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-[#0F291E]/18 bg-white px-4 py-2 font-mono text-[10.5px] uppercase tracking-[0.1em] text-[#0F291E] transition hover:border-[#B88B4A]"
+                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-[#0F291E]/18 bg-white px-4 py-2 font-mono text-[10.5px] uppercase tracking-[0.1em] text-[#0F291E] transition hover:border-[#B88B4A]"
                     >
                       <KeyRound className="h-3.5 w-3.5 text-[#997035]" aria-hidden="true" />
                       <span>Reset 4-Digit PIN</span>
@@ -521,7 +595,7 @@ export function AdminVolunteersTab({
                       <button
                         type="button"
                         onClick={() => setConfirmPinReset(false)}
-                        className="min-h-[36px] rounded-full border border-[#0F291E]/18 bg-white px-3.5 text-xs font-medium text-[#0F291E]"
+                        className="min-h-[44px] rounded-full border border-[#0F291E]/18 bg-white px-3.5 text-xs font-medium text-[#0F291E]"
                       >
                         Cancel
                       </button>
@@ -529,7 +603,7 @@ export function AdminVolunteersTab({
                         type="button"
                         disabled={resettingPin}
                         onClick={handleConfirmPinReset}
-                        className="min-h-[36px] rounded-full bg-[#9A3412] px-4 font-mono text-[10.5px] uppercase tracking-[0.1em] text-white hover:bg-[#7C2D12] disabled:opacity-60"
+                        className="min-h-[44px] rounded-full bg-[#9A3412] px-4 font-mono text-[10.5px] uppercase tracking-[0.1em] text-white hover:bg-[#7C2D12] disabled:opacity-60"
                       >
                         {resettingPin ? 'Generating…' : 'Confirm Reset'}
                       </button>
@@ -551,7 +625,7 @@ export function AdminVolunteersTab({
                       <button
                         type="button"
                         onClick={handleCopyPin}
-                        className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-[#D6B072] px-3.5 font-mono text-[10.5px] uppercase tracking-[0.1em] text-[#0A1D15]"
+                        className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-[#D6B072] px-3.5 font-mono text-[10.5px] uppercase tracking-[0.1em] text-[#0A1D15]"
                       >
                         {copiedPin ? (
                           <Check className="h-3.5 w-3.5" aria-hidden="true" />
@@ -564,7 +638,7 @@ export function AdminVolunteersTab({
                         type="button"
                         onClick={() => setRevealedPin(null)}
                         aria-label="Dismiss PIN box"
-                        className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#10291F] text-[#D6B072]"
+                        className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-[#10291F] text-[#D6B072]"
                       >
                         <X className="h-4 w-4" aria-hidden="true" />
                       </button>
@@ -615,6 +689,46 @@ export function AdminVolunteersTab({
                             ? `Approved: ${sub.approvedHours} hrs (Claimed: ${sub.claimedHours} hrs)`
                             : `Claimed: ${sub.claimedHours} hrs`}
                         </p>
+                        {sub.status === 'Approved' &&
+                          (hoursEdit?.id === sub.id ? (
+                            <div className="mt-2 flex flex-wrap items-center gap-2">
+                              <input
+                                type="number"
+                                min="0"
+                                max="500"
+                                step="0.5"
+                                aria-label={`Approved hours for ${sub.workTitle}`}
+                                value={hoursEdit.hours}
+                                onChange={(e) => setHoursEdit({ id: sub.id, hours: e.target.value })}
+                                className="min-h-[44px] w-24 rounded-xl border border-[#0F291E]/18 bg-white px-3 font-mono text-sm"
+                              />
+                              <button
+                                type="button"
+                                disabled={savingHours}
+                                onClick={() => handleSaveHours(sub)}
+                                className="min-h-[44px] rounded-full bg-[#0A1D15] px-4 text-xs font-medium text-[#FCFBF8] disabled:opacity-60"
+                              >
+                                {savingHours ? 'Saving…' : 'Save Hours'}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setHoursEdit(null)}
+                                className="min-h-[44px] rounded-full border border-[#0F291E]/18 bg-white px-4 text-xs font-medium"
+                              >
+                                Cancel
+                              </button>
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setHoursEdit({ id: sub.id, hours: String(sub.approvedHours) })
+                              }
+                              className="inline-flex min-h-[44px] items-center font-medium text-[#0F291E] underline decoration-[#B88B4A] underline-offset-4"
+                            >
+                              Correct Hours
+                            </button>
+                          ))}
                         {sub.adminNote && (
                           <p className="mt-1 text-[11px] text-[#4A5D54]">Note: {sub.adminNote}</p>
                         )}
@@ -637,7 +751,7 @@ export function AdminVolunteersTab({
                                   type="button"
                                   onClick={() => onToggleStarPhoto(sub.id, idx)}
                                   aria-label={photo.starred ? 'Unstar photo' : 'Star photo'}
-                                  className={`absolute -right-1 -top-1 inline-flex h-5 w-5 items-center justify-center rounded-full shadow-xs ${
+                                  className={`absolute -right-1 -top-1 inline-flex h-6 w-6 items-center justify-center rounded-full shadow-xs after:absolute after:-inset-2.5 ${
                                     photo.starred
                                       ? 'bg-[#D6B072] text-[#0A1D15]'
                                       : 'bg-white text-[#4A5D54] ring-1 ring-[#0F291E]/15'

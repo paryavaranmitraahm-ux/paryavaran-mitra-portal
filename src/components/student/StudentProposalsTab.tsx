@@ -186,14 +186,14 @@ export function StudentProposalsTab({
               <button
                 type="button"
                 onClick={() => setFormOpen(false)}
-                className="min-h-[42px] rounded-full border border-[#0F291E]/18 bg-[#FCFBF8] px-5 py-2 font-mono text-[10.5px] uppercase tracking-[0.1em] text-[#0F291E] hover:bg-[#F6F3EC]"
+                className="min-h-[44px] rounded-full border border-[#0F291E]/18 bg-[#FCFBF8] px-5 py-2 font-mono text-[10.5px] uppercase tracking-[0.1em] text-[#0F291E] hover:bg-[#F6F3EC]"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={submitting}
-                className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-full bg-[#0A1D15] px-6 py-2 font-mono text-[10.5px] uppercase tracking-[0.12em] text-[#FCFBF8] transition hover:bg-[#17382A] disabled:opacity-65"
+                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-[#0A1D15] px-6 py-2 font-mono text-[10.5px] uppercase tracking-[0.12em] text-[#FCFBF8] transition hover:bg-[#17382A] disabled:opacity-65"
               >
                 {submitting && (
                   <Loader2 className="h-3.5 w-3.5 animate-spin text-[#D6B072]" aria-hidden="true" />
@@ -261,7 +261,7 @@ export function StudentProposalsTab({
                     <button
                       type="button"
                       onClick={() => onLogWorkForProposal(prop)}
-                      className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-full bg-[#0A1D15] px-5 py-2 font-mono text-[10.5px] uppercase tracking-[0.12em] text-[#FCFBF8] transition hover:bg-[#17382A]"
+                      className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-[#0A1D15] px-5 py-2 font-mono text-[10.5px] uppercase tracking-[0.12em] text-[#FCFBF8] transition hover:bg-[#17382A]"
                     >
                       <ClipboardPlus className="h-3.5 w-3.5 text-[#D6B072]" aria-hidden="true" />
                       <span>Log Work Under This Proposal</span>

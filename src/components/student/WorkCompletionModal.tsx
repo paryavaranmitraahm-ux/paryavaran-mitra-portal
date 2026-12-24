@@ -79,16 +79,15 @@ export function WorkCompletionModal({
     }
 
     const ann = context.announcement;
-    const prop = context.proposal;
-    const today = new Date().toISOString().slice(0, 10);
+    const today = new Date().toLocaleDateString('en-CA'); // local date, not UTC
 
     setWhatDidYouDo('');
     setHowDidYouDoIt('');
     setWhereLocation(ann?.location ?? '');
     setWorkDate(ann?.date ?? today);
-    setWorkTime(ann?.time ?? '08:00 AM – 10:00 AM');
+    setWorkTime(ann?.time ?? '');
     setClaimedHours(
-      ann && ann.expectedHours > 0 ? String(ann.expectedHours) : prop ? '2' : '',
+      ann && ann.expectedHours > 0 ? String(ann.expectedHours) : '',
     );
     setCoVolunteersText('');
     setPeopleReached('');
@@ -265,7 +264,7 @@ export function WorkCompletionModal({
             disabled={submitting}
             onClick={onClose}
             aria-label="Close work submission form"
-            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#10291F] text-[#D6B072] transition hover:bg-[#17382A]"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#10291F] text-[#D6B072] transition hover:bg-[#17382A]"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>

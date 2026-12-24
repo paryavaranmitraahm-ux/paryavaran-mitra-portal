@@ -48,7 +48,7 @@ export function PhotoLightbox({ photo, title, onClose, onToggleStar }: PhotoLigh
             type="button"
             onClick={onClose}
             aria-label="Close photo preview"
-            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#10291F] text-[#D6B072] transition hover:bg-[#17382A]"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#10291F] text-[#D6B072] transition hover:bg-[#17382A]"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -74,7 +74,7 @@ export function PhotoLightbox({ photo, title, onClose, onToggleStar }: PhotoLigh
               <button
                 type="button"
                 onClick={onToggleStar}
-                className={`inline-flex min-h-[40px] items-center gap-2 rounded-full px-4 py-2 font-mono text-[10.5px] uppercase tracking-[0.1em] transition ${
+                className={`inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 py-2 font-mono text-[10.5px] uppercase tracking-[0.1em] transition ${
                   photo.starred
                     ? 'bg-[#D6B072] text-[#0A1D15] hover:bg-[#E4C892]'
                     : 'border border-[#D6B072]/35 bg-[#10291F] text-[#FCFBF8] hover:border-[#D6B072]'
@@ -92,7 +92,7 @@ export function PhotoLightbox({ photo, title, onClose, onToggleStar }: PhotoLigh
               href={photo.driveUrl}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex min-h-[40px] items-center gap-2 rounded-full bg-[#FCFBF8] px-4 py-2 font-mono text-[10.5px] font-medium uppercase tracking-[0.1em] text-[#0A1D15] transition hover:bg-[#E4C892]"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#FCFBF8] px-4 py-2 font-mono text-[10.5px] font-medium uppercase tracking-[0.1em] text-[#0A1D15] transition hover:bg-[#E4C892]"
             >
               <span>Open Photo in Drive</span>
               <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />

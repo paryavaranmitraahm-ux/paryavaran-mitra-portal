@@ -270,7 +270,7 @@ export function StudentMyWorkTab({
                     type="button"
                     aria-expanded={isExpanded}
                     onClick={() => toggleExpand(sub.id)}
-                    className="inline-flex min-h-[40px] items-center gap-1.5 font-mono text-[10.5px] uppercase tracking-[0.1em] text-[#0F291E] transition hover:text-[#997035]"
+                    className="inline-flex min-h-[44px] items-center gap-1.5 font-mono text-[10.5px] uppercase tracking-[0.1em] text-[#0F291E] transition hover:text-[#997035]"
                   >
                     <span>{isExpanded ? 'Hide Details' : 'View Details'}</span>
                     {isExpanded ? (
@@ -284,7 +284,7 @@ export function StudentMyWorkTab({
                     <button
                       type="button"
                       onClick={() => onEditResubmit(sub)}
-                      className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-full bg-[#9A3412] px-5 py-2 font-mono text-[10.5px] uppercase tracking-[0.1em] text-[#FCFBF8] transition hover:bg-[#7C2D12]"
+                      className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-[#9A3412] px-5 py-2 font-mono text-[10.5px] uppercase tracking-[0.1em] text-[#FCFBF8] transition hover:bg-[#7C2D12]"
                     >
                       <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>Edit & Resubmit</span>

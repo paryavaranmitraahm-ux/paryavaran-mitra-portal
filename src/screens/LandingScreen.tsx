@@ -278,7 +278,7 @@ export function LandingScreen({
                     setDemoOpen(false);
                     onQuickFillLogin('approved');
                   }}
-                  className="flex min-h-[40px] w-full items-center justify-between rounded-xl border border-[#D6B072]/25 bg-[#10291F] px-3.5 py-2 text-xs font-medium text-[#FCFBF8] transition hover:border-[#D6B072] hover:bg-[#17382A]"
+                  className="flex min-h-[44px] w-full items-center justify-between rounded-xl border border-[#D6B072]/25 bg-[#10291F] px-3.5 py-2 text-xs font-medium text-[#FCFBF8] transition hover:border-[#D6B072] hover:bg-[#17382A]"
                 >
                   <span>Approved Student</span>
                   <span className="font-mono text-[10px] text-[#D6B072]">PM-0001</span>
@@ -289,7 +289,7 @@ export function LandingScreen({
                     setDemoOpen(false);
                     onQuickFillLogin('pending');
                   }}
-                  className="flex min-h-[40px] w-full items-center justify-between rounded-xl border border-[#D6B072]/25 bg-[#10291F] px-3.5 py-2 text-xs font-medium text-[#E4C892] transition hover:border-[#D6B072] hover:bg-[#17382A]"
+                  className="flex min-h-[44px] w-full items-center justify-between rounded-xl border border-[#D6B072]/25 bg-[#10291F] px-3.5 py-2 text-xs font-medium text-[#E4C892] transition hover:border-[#D6B072] hover:bg-[#17382A]"
                 >
                   <span>Pending Student</span>
                   <span className="font-mono text-[10px] text-[#B4C1B8]">PM-0004</span>
@@ -300,7 +300,7 @@ export function LandingScreen({
                     setDemoOpen(false);
                     onQuickFillLogin('admin');
                   }}
-                  className="flex min-h-[40px] w-full items-center justify-between rounded-xl border border-[#D6B072]/45 bg-[#D6B072]/15 px-3.5 py-2 text-xs font-medium text-[#FCFBF8] transition hover:bg-[#D6B072]/25"
+                  className="flex min-h-[44px] w-full items-center justify-between rounded-xl border border-[#D6B072]/45 bg-[#D6B072]/15 px-3.5 py-2 text-xs font-medium text-[#FCFBF8] transition hover:bg-[#D6B072]/25"
                 >
                   <span>Admin Ma&apos;am</span>
                   <span className="font-mono text-[10px] text-[#E4C892]">
@@ -310,7 +310,7 @@ export function LandingScreen({
                 <button
                   type="button"
                   onClick={onResetDemoData}
-                  className="mt-1 inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-xl border border-[#FCFBF8]/12 px-3 py-1.5 text-xs font-medium text-[#A9B7AE] transition hover:border-[#D6B072]/40 hover:text-[#FCFBF8]"
+                  className="mt-1 inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl border border-[#FCFBF8]/12 px-3 py-1.5 text-xs font-medium text-[#A9B7AE] transition hover:border-[#D6B072]/40 hover:text-[#FCFBF8]"
                   title="Reset localStorage seed data back to initial state"
                 >
                   <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
@@ -330,7 +330,7 @@ export function LandingScreen({
             type="button"
             onClick={() => setDemoOpen((prev) => !prev)}
             aria-expanded={demoOpen}
-            className="inline-flex min-h-[40px] items-center gap-2 rounded-full border border-[#D6B072]/40 bg-[#0A1D15]/95 px-3 py-2 font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-[#E4C892] shadow-lg backdrop-blur-md transition hover:border-[#D6B072] hover:bg-[#10291F] sm:px-3.5 sm:text-[11px]"
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#D6B072]/40 bg-[#0A1D15]/95 px-3 py-2 font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-[#E4C892] shadow-lg backdrop-blur-md transition hover:border-[#D6B072] hover:bg-[#10291F] sm:px-3.5 sm:text-[11px]"
           >
             <KeyRound className="h-3.5 w-3.5 text-[#D6B072]" aria-hidden="true" />
             <span className="hidden sm:inline">Demo Access</span>

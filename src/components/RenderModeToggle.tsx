@@ -36,7 +36,7 @@ export function RenderModeToggle({
       title={titleText}
       aria-pressed={is3D}
       aria-label={is3D ? 'Switch to Lite Mode' : 'Switch to 3D View'}
-      className="fixed bottom-4 right-4 z-40 inline-flex min-h-[40px] items-center gap-2 rounded-full border border-[#D6B072]/30 bg-[#0A1D15]/92 px-3.5 py-2 font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-[#F6F3EC] shadow-lg backdrop-blur-md transition hover:border-[#D6B072]/65 hover:bg-[#10291F] focus-visible:outline-2 disabled:cursor-not-allowed disabled:opacity-60"
+      className="fixed bottom-4 right-4 z-40 inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#D6B072]/30 bg-[#0A1D15]/92 px-3.5 py-2 font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-[#F6F3EC] shadow-lg backdrop-blur-md transition hover:border-[#D6B072]/65 hover:bg-[#10291F] focus-visible:outline-2 disabled:cursor-not-allowed disabled:opacity-60"
     >
       {is3D ? (
         <Box className="h-3.5 w-3.5 text-[#D6B072]" aria-hidden="true" />

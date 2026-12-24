@@ -206,7 +206,7 @@ export function AdminGroupsTab({
                   <button
                     type="button"
                     onClick={() => openManageMembers(group)}
-                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-[#0A1D15] px-4 py-2 font-mono text-[10.5px] uppercase tracking-[0.1em] text-[#FCFBF8] transition hover:bg-[#17382A]"
+                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-[#0A1D15] px-4 py-2 font-mono text-[10.5px] uppercase tracking-[0.1em] text-[#FCFBF8] transition hover:bg-[#17382A]"
                   >
                     <Users className="h-3.5 w-3.5 text-[#D6B072]" aria-hidden="true" />
                     <span>Manage Members</span>
@@ -214,7 +214,7 @@ export function AdminGroupsTab({
                   <button
                     type="button"
                     onClick={() => openEditModal(group)}
-                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-[#0F291E]/18 bg-white px-4 py-2 font-mono text-[10.5px] uppercase tracking-[0.1em] text-[#0F291E] transition hover:border-[#B88B4A]"
+                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-[#0F291E]/18 bg-white px-4 py-2 font-mono text-[10.5px] uppercase tracking-[0.1em] text-[#0F291E] transition hover:border-[#B88B4A]"
                   >
                     <Edit3 className="h-3.5 w-3.5 text-[#997035]" aria-hidden="true" />
                     <span>Edit Group &amp; Hours</span>
@@ -227,14 +227,14 @@ export function AdminGroupsTab({
                           await onDeleteGroup(group.id);
                           setConfirmDeleteId(null);
                         }}
-                        className="min-h-[38px] rounded-full bg-[#9A3412] px-3.5 font-mono text-[10px] uppercase tracking-[0.08em] text-white hover:bg-[#7C2D12]"
+                        className="min-h-[44px] rounded-full bg-[#9A3412] px-3.5 font-mono text-[10px] uppercase tracking-[0.08em] text-white hover:bg-[#7C2D12]"
                       >
                         Confirm Delete
                       </button>
                       <button
                         type="button"
                         onClick={() => setConfirmDeleteId(null)}
-                        className="min-h-[38px] rounded-full border border-[#0F291E]/18 bg-white px-3 text-xs text-[#4A5D54]"
+                        className="min-h-[44px] rounded-full border border-[#0F291E]/18 bg-white px-3 text-xs text-[#4A5D54]"
                       >
                         Cancel
                       </button>
@@ -244,7 +244,7 @@ export function AdminGroupsTab({
                       type="button"
                       onClick={() => setConfirmDeleteId(group.id)}
                       aria-label={`Delete ${group.name}`}
-                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-[#9A3412]/25 bg-white px-3.5 py-2 font-mono text-[10.5px] uppercase tracking-[0.08em] text-[#9A3412] transition hover:bg-[#FDF6EC]"
+                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-[#9A3412]/25 bg-white px-3.5 py-2 font-mono text-[10.5px] uppercase tracking-[0.08em] text-[#9A3412] transition hover:bg-[#FDF6EC]"
                     >
                       <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>Delete</span>
@@ -278,7 +278,7 @@ export function AdminGroupsTab({
                 type="button"
                 onClick={() => setGroupModalOpen(false)}
                 aria-label="Close group modal"
-                className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#10291F] text-[#D6B072] hover:bg-[#17382A]"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-[#10291F] text-[#D6B072] hover:bg-[#17382A]"
               >
                 <X className="h-5 w-5" aria-hidden="true" />
               </button>
@@ -406,7 +406,7 @@ export function AdminGroupsTab({
                 type="button"
                 onClick={() => setMembersGroup(null)}
                 aria-label="Close members modal"
-                className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#10291F] text-[#D6B072] hover:bg-[#17382A]"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-[#10291F] text-[#D6B072] hover:bg-[#17382A]"
               >
                 <X className="h-5 w-5" aria-hidden="true" />
               </button>
@@ -423,7 +423,7 @@ export function AdminGroupsTab({
                   value={memberSearch}
                   onChange={(e) => setMemberSearch(e.target.value)}
                   placeholder="Search volunteers by name, college, or ID…"
-                  className="min-h-[40px] w-full rounded-xl border border-[#0F291E]/15 bg-white pl-9 pr-3 text-xs focus:border-[#B88B4A] focus:outline-none"
+                  className="min-h-[44px] w-full rounded-xl border border-[#0F291E]/15 bg-white pl-9 pr-3 text-xs focus:border-[#B88B4A] focus:outline-none"
                 />
               </div>
             </div>

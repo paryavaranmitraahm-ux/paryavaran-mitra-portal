@@ -218,7 +218,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => navigate(activeVolunteer ? 'waiting' : 'landing')}
-                className="flex shrink-0 items-center gap-3 text-left focus-visible:outline-2"
+                className="flex min-h-[44px] shrink-0 items-center gap-3 text-left focus-visible:outline-2"
               >
                 <BrandLogo size="sm" tone="light" />
                 <div className="min-w-0">
@@ -271,7 +271,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={handleLogout}
-                    className="whitespace-nowrap shrink-0 rounded-full border border-[#D6B072]/35 bg-[#10291F] px-4 py-2 font-mono text-[11px] uppercase tracking-[0.12em] text-[#FCFBF8] transition hover:border-[#D6B072] hover:bg-[#17382A]"
+                    className="inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap rounded-full border border-[#D6B072]/35 bg-[#10291F] px-4 py-2 font-mono text-[11px] uppercase tracking-[0.12em] text-[#FCFBF8] transition hover:border-[#D6B072] hover:bg-[#17382A]"
                   >
                     Sign Out
                   </button>
@@ -279,7 +279,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => navigate('register')}
-                    className="whitespace-nowrap shrink-0 rounded-full border border-[#D6B072]/55 bg-[#D6B072] px-4 py-2 font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-[#0A1D15] transition hover:bg-[#E4C892]"
+                    className="inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap rounded-full border border-[#D6B072]/55 bg-[#D6B072] px-4 py-2 font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-[#0A1D15] transition hover:bg-[#E4C892]"
                   >
                     Register
                   </button>

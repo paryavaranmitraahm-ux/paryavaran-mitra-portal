@@ -106,8 +106,8 @@ export function AdminWorkDrivesTab({
     const expectedHours = expectedTrimmed ? Number.parseFloat(expectedTrimmed) : null;
     const maxVolunteers = maxTrimmed ? Number.parseInt(maxTrimmed, 10) : null;
 
-    if (expectedHours !== null && (!Number.isFinite(expectedHours) || expectedHours < 0)) {
-      setFormError('Expected hours must be a positive number or left blank.');
+    if (expectedHours !== null && (!Number.isFinite(expectedHours) || expectedHours < 0.5 || expectedHours > 24)) {
+      setFormError('Expected hours must be between 0.5 and 24, or left blank.');
       return;
     }
     if (maxVolunteers !== null && (!Number.isInteger(maxVolunteers) || maxVolunteers < 1)) {
@@ -308,7 +308,7 @@ export function AdminWorkDrivesTab({
                   <button
                     type="button"
                     onClick={() => setExpandedRosterId(isExpanded ? null : ann.id)}
-                    className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full border border-[#0F291E]/18 bg-[#F6F3EC] px-4 py-2 font-mono text-[10.5px] uppercase tracking-[0.1em] text-[#0F291E] transition hover:border-[#B88B4A] hover:bg-white"
+                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-[#0F291E]/18 bg-[#F6F3EC] px-4 py-2 font-mono text-[10.5px] uppercase tracking-[0.1em] text-[#0F291E] transition hover:border-[#B88B4A] hover:bg-white"
                   >
                     <Users className="h-3.5 w-3.5 text-[#997035]" aria-hidden="true" />
                     <span>View Volunteers ({ann.joinedEmails.length})</span>
@@ -322,7 +322,7 @@ export function AdminWorkDrivesTab({
                   <button
                     type="button"
                     onClick={() => openEditModal(ann)}
-                    className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full border border-[#0F291E]/18 bg-white px-4 py-2 font-mono text-[10.5px] uppercase tracking-[0.1em] text-[#0F291E] transition hover:border-[#B88B4A]"
+                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-[#0F291E]/18 bg-white px-4 py-2 font-mono text-[10.5px] uppercase tracking-[0.1em] text-[#0F291E] transition hover:border-[#B88B4A]"
                   >
                     <Edit3 className="h-3.5 w-3.5 text-[#997035]" aria-hidden="true" />
                     <span>Edit</span>
@@ -331,7 +331,7 @@ export function AdminWorkDrivesTab({
                   <button
                     type="button"
                     onClick={() => onToggleStatus(ann.id, ann.status === 'Open' ? 'Closed' : 'Open')}
-                    className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full border border-[#0F291E]/15 bg-white px-4 py-2 font-mono text-[10.5px] uppercase tracking-[0.1em] text-[#4A5D54] transition hover:border-[#0F291E] hover:text-[#0F291E]"
+                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-[#0F291E]/15 bg-white px-4 py-2 font-mono text-[10.5px] uppercase tracking-[0.1em] text-[#4A5D54] transition hover:border-[#0F291E] hover:text-[#0F291E]"
                   >
                     <span>{ann.status === 'Open' ? 'Close Drive' : 'Reopen Drive'}</span>
                   </button>
@@ -451,7 +451,7 @@ export function AdminWorkDrivesTab({
                 disabled={submitting}
                 onClick={() => setModalOpen(false)}
                 aria-label="Close drive modal"
-                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#10291F] text-[#D6B072] transition hover:bg-[#17382A]"
+                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#10291F] text-[#D6B072] transition hover:bg-[#17382A]"
               >
                 <X className="h-5 w-5" aria-hidden="true" />
               </button>

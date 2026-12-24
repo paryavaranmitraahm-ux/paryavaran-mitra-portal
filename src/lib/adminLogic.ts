@@ -19,13 +19,14 @@ import type { MockDatabase } from './mockDb';
 import { recalculateVolunteerPendingHours } from './studentLogic';
 import { normalizeEmail } from './validation';
 
-export const DRIVE_LIMIT_BYTES = 15_000_000_000;
+const GIB = 1024 ** 3;
+export const DRIVE_LIMIT_BYTES = 15 * GIB;
 export const LOW_STORAGE_THRESHOLD_BYTES = 5_000_000_000;
 export const MOCK_HEALTHY_USED_BYTES = 4_200_000_000;
 export const MOCK_LOW_STORAGE_USED_BYTES = 11_400_000_000;
 
 export function formatBytesToGb(bytes: number): string {
-  const gb = Math.max(0, bytes) / 1_000_000_000;
+  const gb = Math.max(0, bytes) / GIB;
   return `${gb.toFixed(1)} GB`;
 }
 

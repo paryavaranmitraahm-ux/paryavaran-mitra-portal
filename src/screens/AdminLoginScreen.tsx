@@ -51,7 +51,7 @@ export function AdminLoginScreen({
       <button
         type="button"
         onClick={() => onNavigate('landing')}
-        className="mb-5 inline-flex min-h-[40px] w-fit items-center gap-2 rounded-full border border-[#D6B072]/25 bg-[#0A1D15]/80 px-4 font-mono text-[11px] uppercase tracking-[0.12em] text-[#E4C892] backdrop-blur-md transition hover:border-[#D6B072] hover:bg-[#10291F] focus-visible:outline-2"
+        className="mb-5 inline-flex min-h-[44px] w-fit items-center gap-2 rounded-full border border-[#D6B072]/25 bg-[#0A1D15]/80 px-4 font-mono text-[11px] uppercase tracking-[0.12em] text-[#E4C892] backdrop-blur-md transition hover:border-[#D6B072] hover:bg-[#10291F] focus-visible:outline-2"
       >
         <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
         <span>Back to Portal</span>
@@ -127,7 +127,7 @@ export function AdminLoginScreen({
                   type="button"
                   onClick={() => setShowPasscode((prev) => !prev)}
                   aria-label={showPasscode ? 'Hide passcode' : 'Show passcode'}
-                  className="absolute right-1.5 top-1/2 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-[#4A5D54] transition hover:bg-[#EFECE3] hover:text-[#0F291E]"
+                  className="absolute right-0.5 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg text-[#4A5D54] transition hover:bg-[#EFECE3] hover:text-[#0F291E]"
                 >
                   {showPasscode ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>

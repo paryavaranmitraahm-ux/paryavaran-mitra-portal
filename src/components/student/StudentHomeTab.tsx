@@ -106,7 +106,7 @@ export function StudentHomeTab({
               <button
                 type="button"
                 onClick={onGoToOpenWork}
-                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-[#D6B072] px-4 py-2 font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-[#0A1D15] transition hover:bg-[#E4C892]"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-[#D6B072] px-4 py-2 font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-[#0A1D15] transition hover:bg-[#E4C892]"
               >
                 <span>View Open Work</span>
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -115,7 +115,7 @@ export function StudentHomeTab({
                 type="button"
                 disabled={markingRead}
                 onClick={onMarkRead}
-                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-[#D6B072]/35 bg-[#10291F] px-4 py-2 font-mono text-[10.5px] uppercase tracking-[0.12em] text-[#FCFBF8] transition hover:border-[#D6B072] disabled:opacity-60"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-[#D6B072]/35 bg-[#10291F] px-4 py-2 font-mono text-[10.5px] uppercase tracking-[0.12em] text-[#FCFBF8] transition hover:border-[#D6B072] disabled:opacity-60"
               >
                 {markingRead ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin text-[#D6B072]" aria-hidden="true" />
@@ -158,7 +158,7 @@ export function StudentHomeTab({
                 <button
                   type="button"
                   onClick={() => onOpenResubmit(sub)}
-                  className="inline-flex min-h-[42px] shrink-0 items-center justify-center rounded-full bg-[#9A3412] px-5 py-2 font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-[#FCFBF8] transition hover:bg-[#7C2D12]"
+                  className="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-full bg-[#9A3412] px-5 py-2 font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-[#FCFBF8] transition hover:bg-[#7C2D12]"
                 >
                   Fix & Resubmit
                 </button>
@@ -278,7 +278,7 @@ export function StudentHomeTab({
           <button
             type="button"
             onClick={onGoToOpenWork}
-            className="font-mono text-[10.5px] uppercase tracking-[0.12em] text-[#0F291E] underline decoration-[#B88B4A] underline-offset-4 hover:text-[#997035]"
+            className="inline-flex min-h-[44px] items-center font-mono text-[10.5px] uppercase tracking-[0.12em] text-[#0F291E] underline decoration-[#B88B4A] underline-offset-4 hover:text-[#997035]"
           >
             Browse all drives
           </button>
@@ -290,7 +290,7 @@ export function StudentHomeTab({
             <button
               type="button"
               onClick={onGoToOpenWork}
-              className="mt-4 inline-flex min-h-[42px] items-center justify-center rounded-full bg-[#0A1D15] px-5 py-2 font-mono text-[10.5px] uppercase tracking-[0.12em] text-[#FCFBF8] transition hover:bg-[#17382A]"
+              className="mt-4 inline-flex min-h-[44px] items-center justify-center rounded-full bg-[#0A1D15] px-5 py-2 font-mono text-[10.5px] uppercase tracking-[0.12em] text-[#FCFBF8] transition hover:bg-[#17382A]"
             >
               Explore Open Work
             </button>
@@ -318,7 +318,7 @@ export function StudentHomeTab({
                 <button
                   type="button"
                   onClick={() => onOpenWorkFormForAnnouncement(ann)}
-                  className="inline-flex min-h-[42px] shrink-0 items-center justify-center gap-2 rounded-full border border-[#0F291E]/18 bg-[#F6F3EC] px-4 py-2 font-mono text-[10.5px] uppercase tracking-[0.1em] text-[#0F291E] transition hover:border-[#B88B4A] hover:bg-white"
+                  className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-full border border-[#0F291E]/18 bg-[#F6F3EC] px-4 py-2 font-mono text-[10.5px] uppercase tracking-[0.1em] text-[#0F291E] transition hover:border-[#B88B4A] hover:bg-white"
                 >
                   <ClipboardPlus className="h-3.5 w-3.5 text-[#997035]" aria-hidden="true" />
                   <span>Log Completed Work</span>

@@ -56,7 +56,7 @@ export function StudentLoginScreen({
       <button
         type="button"
         onClick={() => onNavigate('landing')}
-        className="mb-5 inline-flex min-h-[40px] w-fit items-center gap-2 rounded-full border border-[#D6B072]/25 bg-[#0A1D15]/80 px-4 font-mono text-[11px] uppercase tracking-[0.12em] text-[#E4C892] backdrop-blur-md transition hover:border-[#D6B072] hover:bg-[#10291F] focus-visible:outline-2"
+        className="mb-5 inline-flex min-h-[44px] w-fit items-center gap-2 rounded-full border border-[#D6B072]/25 bg-[#0A1D15]/80 px-4 font-mono text-[11px] uppercase tracking-[0.12em] text-[#E4C892] backdrop-blur-md transition hover:border-[#D6B072] hover:bg-[#10291F] focus-visible:outline-2"
       >
         <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
         <span>Back to Portal</span>
@@ -188,7 +188,7 @@ export function StudentLoginScreen({
                     setFieldErrors({});
                     setServerError(null);
                   }}
-                  className="min-h-[36px] rounded-full border border-[#0F291E]/15 bg-[#F6F3EC] px-3.5 py-1 text-xs font-medium text-[#0F291E] transition hover:border-[#B88B4A] hover:bg-white"
+                  className="min-h-[44px] rounded-full border border-[#0F291E]/15 bg-[#F6F3EC] px-3.5 py-1 text-xs font-medium text-[#0F291E] transition hover:border-[#B88B4A] hover:bg-white"
                 >
                   Fill Approved Student
                 </button>
@@ -200,7 +200,7 @@ export function StudentLoginScreen({
                     setFieldErrors({});
                     setServerError(null);
                   }}
-                  className="min-h-[36px] rounded-full border border-[#B88B4A]/35 bg-[#FDF6EC] px-3.5 py-1 text-xs font-medium text-[#997035] transition hover:bg-white"
+                  className="min-h-[44px] rounded-full border border-[#B88B4A]/35 bg-[#FDF6EC] px-3.5 py-1 text-xs font-medium text-[#997035] transition hover:bg-white"
                 >
                   Fill Pending Student
                 </button>
@@ -212,7 +212,7 @@ export function StudentLoginScreen({
                     setFieldErrors({});
                     setServerError(null);
                   }}
-                  className="min-h-[36px] rounded-full border border-[#0F291E]/15 bg-[#F6F3EC] px-3.5 py-1 text-xs font-medium text-[#4A5D54] transition hover:bg-white"
+                  className="min-h-[44px] rounded-full border border-[#0F291E]/15 bg-[#F6F3EC] px-3.5 py-1 text-xs font-medium text-[#4A5D54] transition hover:bg-white"
                 >
                   Fill Rejected Student
                 </button>
@@ -225,7 +225,7 @@ export function StudentLoginScreen({
             <button
               type="button"
               onClick={() => onNavigate('register')}
-              className="font-semibold text-[#0F291E] underline decoration-[#B88B4A] underline-offset-4 hover:text-[#997035]"
+              className="inline-flex min-h-[44px] items-center font-semibold text-[#0F291E] underline decoration-[#B88B4A] underline-offset-4 hover:text-[#997035]"
             >
               Register as a volunteer
             </button>

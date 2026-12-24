@@ -20,6 +20,7 @@ import { OfficialFooter } from '../components/OfficialFooter';
 import { PhotoLightbox } from '../components/student/PhotoLightbox';
 import { BRANDING } from '../config/branding';
 import { formatBytesToGb } from '../lib/adminLogic';
+import { bulkApprove } from '../lib/adminTools';
 import {
   assignVolunteersToGroup,
   createAnnouncement,
@@ -47,6 +48,7 @@ import type {
   ReviewProposalPayload,
   ReviewSubmissionPayload,
   SubmissionPhoto,
+  Volunteer,
   VolunteerStatusUpdatePayload,
   VolunteerTargetHoursPayload,
 } from '../types/portal';
@@ -139,7 +141,7 @@ export function AdminDashboardShell({ session, onLogout }: AdminDashboardShellPr
     const res = await reviewSubmission(submissionId, payload);
     if (!res.ok) {
       showToast(res.error ?? 'Could not update submission.');
-      return;
+      return false;
     }
     await refreshBootstrap();
     showToast(
@@ -147,6 +149,7 @@ export function AdminDashboardShell({ session, onLogout }: AdminDashboardShellPr
         ? `Approved ${res.data?.approvedHours ?? 0} hrs for ${res.data?.volunteerName ?? 'volunteer'}.`
         : 'Marked Needs Revision — student notified on Home.',
     );
+    return true;
   };
 
   const handleToggleStarPhoto = async (submissionId: string, photoIndex: number) => {
@@ -179,6 +182,22 @@ export function AdminDashboardShell({ session, onLogout }: AdminDashboardShellPr
         ? `${res.data?.fullName ?? 'Volunteer'} approved and unlocked.`
         : `${res.data?.fullName ?? 'Volunteer'} marked as Rejected.`,
     );
+  };
+
+  const handleBulkApprove = async (
+    volunteers: Volunteer[],
+    payloadFor: (volunteer: Volunteer) => VolunteerStatusUpdatePayload,
+    onProgress: (current: number, total: number) => void,
+  ) => {
+    const result = await bulkApprove(volunteers, payloadFor, updateVolunteerStatus, onProgress);
+    // notAttempted > 0 means the session ended and the app is signing out.
+    if (result.notAttempted === 0) await refreshBootstrap();
+    showToast(
+      result.failed.length === 0
+        ? `${result.approved} volunteers approved and unlocked.`
+        : `${result.approved} approved, ${result.failed.length + result.notAttempted} still pending.`,
+    );
+    return result;
   };
 
   const handleReviewProposal = async (
@@ -382,7 +401,7 @@ export function AdminDashboardShell({ session, onLogout }: AdminDashboardShellPr
           <button
             type="button"
             onClick={onLogout}
-            className="mt-4 inline-flex min-h-[40px] w-full items-center justify-center gap-2 rounded-full border border-[#D6B072]/28 bg-[#10291F] px-3 py-2 font-mono text-[11px] uppercase tracking-[0.12em] text-[#FCFBF8] transition hover:border-[#D6B072] hover:bg-[#17382A]"
+            className="mt-4 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border border-[#D6B072]/28 bg-[#10291F] px-3 py-2 font-mono text-[11px] uppercase tracking-[0.12em] text-[#FCFBF8] transition hover:border-[#D6B072] hover:bg-[#17382A]"
           >
             <LogOut className="h-3.5 w-3.5 text-[#D6B072]" aria-hidden="true" />
             <span>Sign Out</span>
@@ -406,13 +425,32 @@ export function AdminDashboardShell({ session, onLogout }: AdminDashboardShellPr
           </div>
 
           <div className="flex items-center gap-3">
+            {storageStats && (
+              <div className="hidden items-center gap-2 md:flex">
+                {[
+                  ['Google Sheet', storageStats.sheetUrl],
+                  ['Photo Folder', storageStats.submissionsFolderUrl],
+                ].map(([label, href]) => (
+                  <a
+                    key={label}
+                    href={href}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-[#0F291E]/18 bg-[#FCFBF8] px-3.5 font-mono text-[10.5px] uppercase tracking-[0.1em] text-[#0F291E] transition hover:border-[#B88B4A]"
+                  >
+                    {label}
+                    <ExternalLink className="h-3.5 w-3.5 text-[#997035]" aria-hidden="true" />
+                  </a>
+                ))}
+              </div>
+            )}
             <span className="hidden items-center gap-2 rounded-full border border-[#0F291E]/10 bg-[#F6F3EC] px-3.5 py-1.5 text-xs text-[#2A4035] sm:inline-flex">
               <span>{session.displayName}</span>
             </span>
             <button
               type="button"
               onClick={onLogout}
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-[#0F291E]/18 bg-[#FCFBF8] px-3.5 py-1.5 font-mono text-[10.5px] uppercase tracking-[0.1em] text-[#0F291E] transition hover:border-[#B88B4A] lg:hidden"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-[#0F291E]/18 bg-[#FCFBF8] px-3.5 py-1.5 font-mono text-[10.5px] uppercase tracking-[0.1em] text-[#0F291E] transition hover:border-[#B88B4A] lg:hidden"
             >
               <LogOut className="h-3.5 w-3.5 text-[#997035]" aria-hidden="true" />
               <span>Sign Out</span>
@@ -444,7 +482,7 @@ export function AdminDashboardShell({ session, onLogout }: AdminDashboardShellPr
               href={storageStats.submissionsFolderUrl}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-full bg-[#FCFBF8] px-4 py-1.5 font-mono text-[10.5px] font-medium uppercase tracking-[0.1em] text-[#7C2D12] transition hover:bg-[#FDE68A]"
+              className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full bg-[#FCFBF8] px-4 py-1.5 font-mono text-[10.5px] font-medium uppercase tracking-[0.1em] text-[#7C2D12] transition hover:bg-[#FDE68A]"
             >
               <span>Open Drive Folder to Clean Up</span>
               <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
@@ -457,12 +495,27 @@ export function AdminDashboardShell({ session, onLogout }: AdminDashboardShellPr
             <div className="rounded-3xl border border-[#0F291E]/10 bg-[#FCFBF8] px-6 py-16 text-center font-mono text-[11px] uppercase tracking-[0.14em] text-[#4A5D54]">
               Loading admin workspace…
             </div>
-          ) : loadError || !bootstrap ? (
+          ) : !bootstrap ? (
             <div className="rounded-3xl border border-[#9A3412]/25 bg-[#FDF6EC] px-6 py-10 text-center text-sm text-[#9A3412]">
               {loadError ?? 'Unable to load admin data.'}
             </div>
           ) : (
             <>
+              {loadError && (
+                <div
+                  role="alert"
+                  className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#9A3412]/30 bg-[#FDF6EC] px-4 py-3 text-xs text-[#9A3412]"
+                >
+                  <span>Could not refresh: {loadError}</span>
+                  <button
+                    type="button"
+                    onClick={() => void refreshBootstrap()}
+                    className="min-h-[44px] rounded-full border border-[#9A3412]/30 bg-white px-5 font-medium"
+                  >
+                    Retry
+                  </button>
+                </div>
+              )}
               {activeTab === 'queue' && (
                 <AdminQueueTab
                   volunteers={bootstrap.volunteers}
@@ -473,6 +526,7 @@ export function AdminDashboardShell({ session, onLogout }: AdminDashboardShellPr
                   onReviewSubmission={handleReviewSubmission}
                   onToggleStarPhoto={handleToggleStarPhoto}
                   onUpdateVolunteerStatus={handleUpdateVolunteerStatus}
+                  onBulkApprove={handleBulkApprove}
                   onReviewProposal={handleReviewProposal}
                   onOpenLightbox={(photo, title, submissionId, photoIndex) =>
                     setLightboxState({ photo, title, submissionId, photoIndex })
@@ -498,6 +552,8 @@ export function AdminDashboardShell({ session, onLogout }: AdminDashboardShellPr
                   submissions={bootstrap.submissions}
                   onUpdateTargetHours={handleUpdateTargetHours}
                   onResetPin={handleResetPin}
+                  onUpdateVolunteerStatus={handleUpdateVolunteerStatus}
+                  onReviewSubmission={handleReviewSubmission}
                   onToggleStarPhoto={handleToggleStarPhoto}
                   onOpenLightbox={(photo, title, submissionId, photoIndex) =>
                     setLightboxState({ photo, title, submissionId, photoIndex })

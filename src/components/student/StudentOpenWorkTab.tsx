@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { Calendar, Camera, CheckCircle2, ClipboardPlus, Clock, MapPin, Users } from 'lucide-react';
 import { formatShortDate } from '../../lib/notifications';
-import type { WorkAnnouncement } from '../../types/portal';
+import type { WorkAnnouncement, WorkSubmission } from '../../types/portal';
 
 type OpenWorkFilter = 'available' | 'joined' | 'closed';
 
 interface StudentOpenWorkTabProps {
   volunteerEmail: string;
   announcements: WorkAnnouncement[];
+  submissions: WorkSubmission[];
   unreadAnnouncementIds: string[];
   onRequestJoin: (announcement: WorkAnnouncement) => void;
   onSubmitWorkForAnnouncement: (announcement: WorkAnnouncement) => void;
@@ -16,6 +17,7 @@ interface StudentOpenWorkTabProps {
 export function StudentOpenWorkTab({
   volunteerEmail,
   announcements,
+  submissions,
   unreadAnnouncementIds,
   onRequestJoin,
   onSubmitWorkForAnnouncement,
@@ -140,7 +142,7 @@ export function StudentOpenWorkTab({
                   </div>
 
                   {/* Volunteer Cap Indicator with Fill Bar */}
-                  <div className="min-w-[148px] shrink-0 rounded-xl border border-[#0F291E]/10 bg-[#F6F3EC] px-3.5 py-2.5">
+                  <div className="w-full shrink-0 rounded-xl sm:w-auto sm:min-w-[148px] border border-[#0F291E]/10 bg-[#F6F3EC] px-3.5 py-2.5">
                     <div
                       className={`inline-flex items-center gap-1.5 font-mono text-[10.5px] font-medium tabular-nums ${
                         isFull && !isJoined ? 'text-[#9A3412]' : 'text-[#0F291E]'
@@ -195,18 +197,26 @@ export function StudentOpenWorkTab({
                 <div className="mt-5 flex flex-wrap items-center gap-2.5 border-t border-[#0F291E]/10 pt-4">
                   {isJoined ? (
                     <>
-                      <span className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full border border-[#14532D]/20 bg-[#ECFDF5] px-4 py-2 font-mono text-[10.5px] uppercase tracking-[0.1em] text-[#14532D]">
+                      <span className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-[#14532D]/20 bg-[#ECFDF5] px-4 py-2 font-mono text-[10.5px] uppercase tracking-[0.1em] text-[#14532D]">
                         <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>Joined</span>
                       </span>
-                      <button
+                {submissions.some((s) => s.announcementId === ann.id) ? (
+                        <span className="text-xs font-medium text-[#4A5D54]">
+                          Work submitted (
+                          {submissions.find((s) => s.announcementId === ann.id)?.status}). See My
+                          Work.
+                        </span>
+                      ) : (
+                        <button
                         type="button"
                         onClick={() => onSubmitWorkForAnnouncement(ann)}
-                        className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-full bg-[#0A1D15] px-5 py-2 font-mono text-[10.5px] uppercase tracking-[0.12em] text-[#FCFBF8] transition hover:bg-[#17382A]"
+                        className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-[#0A1D15] px-5 py-2 font-mono text-[10.5px] uppercase tracking-[0.12em] text-[#FCFBF8] transition hover:bg-[#17382A]"
                       >
                         <ClipboardPlus className="h-3.5 w-3.5 text-[#D6B072]" aria-hidden="true" />
                         <span>Submit Work Done</span>
                       </button>
+                      )}
                     </>
                   ) : isClosed ? (
                     <span className="text-xs font-medium text-[#4A5D54]">
@@ -216,7 +226,7 @@ export function StudentOpenWorkTab({
                     <button
                       type="button"
                       disabled
-                      className="min-h-[42px] cursor-not-allowed rounded-full border border-[#0F291E]/12 bg-[#EFECE3] px-5 py-2 font-mono text-[10.5px] uppercase tracking-[0.1em] text-[#4A5D54]"
+                      className="min-h-[44px] cursor-not-allowed rounded-full border border-[#0F291E]/12 bg-[#EFECE3] px-5 py-2 font-mono text-[10.5px] uppercase tracking-[0.1em] text-[#4A5D54]"
                     >
                       Volunteer Cap Reached
                     </button>

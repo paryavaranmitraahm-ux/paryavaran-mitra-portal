@@ -137,11 +137,21 @@ export function WaitingScreen({ volunteer, onLogout }: WaitingScreenProps) {
           <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <a
               href={`mailto:${BRANDING.email}`}
-              className="inline-flex min-h-[40px] items-center gap-2 text-xs font-medium text-[#0F291E] underline decoration-[#B88B4A] underline-offset-4 hover:text-[#997035]"
+              className="inline-flex min-h-[44px] items-center gap-2 text-xs font-medium text-[#0F291E] underline decoration-[#B88B4A] underline-offset-4 hover:text-[#997035]"
             >
               <Mail className="h-3.5 w-3.5 text-[#997035]" aria-hidden="true" />
               <span>Questions? Email {BRANDING.email}</span>
             </a>
+
+            {!isRejected && (
+              <button
+                type="button"
+                onClick={() => window.location.reload()}
+                className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-[#0A1D15] px-6 py-2.5 font-mono text-[11px] uppercase tracking-[0.12em] text-[#FCFBF8] hover:bg-[#17382A]"
+              >
+                Check Approval Status
+              </button>
+            )}
 
             <button
               type="button"

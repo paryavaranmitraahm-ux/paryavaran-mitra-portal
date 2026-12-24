@@ -59,7 +59,7 @@ export function JoinDriveModal({
             disabled={submitting}
             onClick={onCancel}
             aria-label="Close confirmation dialog"
-            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#10291F] text-[#D6B072] transition hover:bg-[#17382A]"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#10291F] text-[#D6B072] transition hover:bg-[#17382A]"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -123,6 +123,9 @@ export function JoinDriveModal({
             </p>
           )}
 
+          <p className="mt-4 text-xs text-[#4A5D54]">
+            If you cannot come after joining, please tell Ma&apos;am.
+          </p>
           <div className="mt-6 flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end">
             <button
               type="button"

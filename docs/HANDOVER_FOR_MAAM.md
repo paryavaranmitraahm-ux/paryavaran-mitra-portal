@@ -23,6 +23,10 @@ If you type a wrong passcode many times, sign-in pauses for about 15 minutes.
 3. If you wish, pick a group under **Assign Group** and set their target hours.
 4. Press **Approve Volunteer**, or **Reject**.
 
+**Approving many at once:** tick **Select All Pending** (or tick students one by one), choose a group if you like, press **Approve Selected**, then **Yes, Approve**. Keep the page open until it finishes.
+
+**Rejected by mistake?** Open **Volunteers**, choose the student and press **Approve This Volunteer**.
+
 Until you approve them, students can only see a waiting screen.
 
 ## 2. Groups and target hours
@@ -40,7 +44,7 @@ A group is a set of students who share a target, for example one college.
 1. Open **Work Drives** and press **Post New Work Announcement**.
 2. Fill in the title, date, time, location and instructions.
 3. Optional settings:
-   - **Expected Hours:** how long the work should take.
+   - **Expected Hours:** how long the work should take (0.5 to 24, or blank).
    - **Max Volunteer Cap:** the most students who can join. Leave blank for no limit.
    - **Photo required:** students must attach 1 or 2 photos when they report their work.
 4. Press **Publish Announcement**.
@@ -54,6 +58,12 @@ Open **Queue**, then **Work Reviews**. For each report:
 - Read what was done and look at the photos.
 - **To accept it:** change **Approved Hours** if needed, add a note if you like, and press **Approve Hours**.
 - **To send it back:** write what to fix in **Admin Note** and press **Request Revision**. The student can edit and send it again.
+
+**Approved the wrong number of hours?** Open **Volunteers**, choose the student and press **Correct Hours** under that work.
+
+If a yellow warning says the student has another report for the same drive, check both before approving.
+
+**Hours for certificates:** open **Volunteers**, filter if you like, and press **Export Filtered CSV**. The file opens in Excel or Google Sheets.
 
 **Keeping the best photos:** press **Star / Keep Best** under a photo. A copy is saved in the Drive folder `Keep_Forever_Highlights`. Removing the star removes only that copy. You can see all starred photos under **Notice & Drive**.
 

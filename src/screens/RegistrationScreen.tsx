@@ -121,7 +121,7 @@ export function RegistrationScreen({ onSuccess, onNavigate }: RegistrationScreen
       <button
         type="button"
         onClick={() => onNavigate('landing')}
-        className="mb-5 inline-flex min-h-[40px] items-center gap-2 rounded-full border border-[#D6B072]/25 bg-[#0A1D15]/80 px-4 font-mono text-[11px] uppercase tracking-[0.12em] text-[#E4C892] backdrop-blur-md transition hover:border-[#D6B072] hover:bg-[#10291F] focus-visible:outline-2"
+        className="mb-5 inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#D6B072]/25 bg-[#0A1D15]/80 px-4 font-mono text-[11px] uppercase tracking-[0.12em] text-[#E4C892] backdrop-blur-md transition hover:border-[#D6B072] hover:bg-[#10291F] focus-visible:outline-2"
       >
         <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
         <span>Back to Portal</span>
@@ -432,7 +432,7 @@ export function RegistrationScreen({ onSuccess, onNavigate }: RegistrationScreen
                       type="button"
                       aria-pressed={selected}
                       onClick={() => toggleSkill(skill)}
-                      className={`min-h-[40px] rounded-full border px-4 py-2 text-xs font-medium transition focus-visible:outline-2 ${
+                      className={`min-h-[44px] rounded-full border px-4 py-2 text-xs font-medium transition focus-visible:outline-2 ${
                         selected
                           ? 'border-[#0A1D15] bg-[#0A1D15] text-[#FCFBF8]'
                           : 'border-[#0F291E]/15 bg-[#F6F3EC] text-[#0F291E] hover:border-[#B88B4A] hover:bg-white'
@@ -449,7 +449,7 @@ export function RegistrationScreen({ onSuccess, onNavigate }: RegistrationScreen
                     type="button"
                     onClick={() => toggleSkill(skill)}
                     aria-label={`Remove custom skill ${skill}`}
-                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-[#B88B4A] bg-[#0A1D15] px-4 py-2 text-xs font-medium text-[#E4C892]"
+                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-[#B88B4A] bg-[#0A1D15] px-4 py-2 text-xs font-medium text-[#E4C892]"
                   >
                     <span>{skill}</span>
                     <X className="h-3.5 w-3.5" aria-hidden="true" />
@@ -612,7 +612,7 @@ export function RegistrationScreen({ onSuccess, onNavigate }: RegistrationScreen
                 <button
                   type="button"
                   onClick={() => onNavigate('student-login')}
-                  className="font-semibold text-[#0F291E] underline decoration-[#B88B4A] underline-offset-4 hover:text-[#997035]"
+                  className="inline-flex min-h-[44px] items-center font-semibold text-[#0F291E] underline decoration-[#B88B4A] underline-offset-4 hover:text-[#997035]"
                 >
                   Sign in here
                 </button>

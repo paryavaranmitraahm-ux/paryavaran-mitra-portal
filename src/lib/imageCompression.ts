@@ -1,9 +1,9 @@
 export const MAX_WORK_PHOTOS = 2;
 export const ALLOWED_IMAGE_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
 const MAX_DIMENSION_PX = 1280;
-const PRIMARY_QUALITY = 0.72;
-const FALLBACK_QUALITY = 0.58;
-const FALLBACK_THRESHOLD_BYTES = 350 * 1024;
+const QUALITY_STEPS = [0.72, 0.6, 0.5];
+const TARGET_BYTES = 250 * 1024;
+const SHRINK_STEPS = [1, 0.8, 0.65];
 
 export interface CompressedImageResult {
   base64DataUrl: string;
@@ -79,7 +79,7 @@ function loadImageElement(file: File): Promise<HTMLImageElement> {
 
 /**
  * Compresses a JPEG/PNG/WebP image client-side via HTML5 Canvas:
- * max 1280px longest edge, JPEG quality 0.72 (fallback 0.58 if still > 350 KB).
+ * max 1280px longest edge, then lower quality and size until under 250 KB.
  */
 export async function compressImageFile(file: File): Promise<CompressedImageResult> {
   const validationError = validateWorkPhotoFile(file);
@@ -98,17 +98,25 @@ export async function compressImageFile(file: File): Promise<CompressedImageResu
     throw new Error('Image compression is unavailable in this browser.');
   }
 
-  // Fill white backing before JPEG encoding so PNG transparency does not turn black
-  ctx.fillStyle = '#FFFFFF';
-  ctx.fillRect(0, 0, width, height);
-  ctx.drawImage(img, 0, 0, width, height);
-
-  let dataUrl = canvas.toDataURL('image/jpeg', PRIMARY_QUALITY);
-  let byteLength = estimateDataUrlBytes(dataUrl);
-
-  if (byteLength > FALLBACK_THRESHOLD_BYTES) {
-    dataUrl = canvas.toDataURL('image/jpeg', FALLBACK_QUALITY);
-    byteLength = estimateDataUrlBytes(dataUrl);
+  let dataUrl = '';
+  let byteLength = Infinity;
+  let outWidth = width;
+  let outHeight = height;
+  for (const shrink of SHRINK_STEPS) {
+    outWidth = Math.max(1, Math.round(width * shrink));
+    outHeight = Math.max(1, Math.round(height * shrink));
+    canvas.width = outWidth;
+    canvas.height = outHeight;
+    // White backing before JPEG encoding, so PNG transparency does not turn black.
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, outWidth, outHeight);
+    ctx.drawImage(img, 0, 0, outWidth, outHeight);
+    for (const quality of QUALITY_STEPS) {
+      dataUrl = canvas.toDataURL('image/jpeg', quality);
+      byteLength = estimateDataUrlBytes(dataUrl);
+      if (byteLength <= TARGET_BYTES) break;
+    }
+    if (byteLength <= TARGET_BYTES) break;
   }
 
   return {
@@ -116,8 +124,8 @@ export async function compressImageFile(file: File): Promise<CompressedImageResu
     fileName: toJpegFileName(file.name),
     originalKb: Math.max(1, Math.round(file.size / 1024)),
     compressedKb: Math.max(1, Math.round(byteLength / 1024)),
-    width,
-    height,
+    width: outWidth,
+    height: outHeight,
   };
 }
 
