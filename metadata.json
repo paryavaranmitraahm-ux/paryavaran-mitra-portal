@@ -1,0 +1,6 @@
+{
+  "name": "Paryavaran Mitra Student Volunteering Portal",
+  "description": "Student volunteering, orientation registration, and field-action portal for Paryavaran Mitra, Ahmedabad.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
