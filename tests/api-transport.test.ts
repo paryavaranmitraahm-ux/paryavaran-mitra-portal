@@ -70,6 +70,27 @@ test('structured errors pass through; only AUTH clears the session', async () =>
   assert.equal(api.loadSession(), null);
 });
 
+test('a rejected session notifies the app once, and only for the current session', async () => {
+  let expired = 0;
+  const stop = api.onSessionExpired(() => void (expired += 1));
+  api.saveSession(session);
+  mockFetch(() => '{"ok":false,"error":"Expired","code":"AUTH"}');
+  await api.getAdminBootstrap();
+  assert.equal(expired, 1);
+  assert.equal(api.loadSession(), null);
+
+  // The user signs in again while an old request is still in flight.
+  api.saveSession(session);
+  globalThis.fetch = (async () => {
+    api.saveSession({ ...session, token: 'tok-2' });
+    return new Response('{"ok":false,"error":"Expired","code":"AUTH"}');
+  }) as typeof fetch;
+  await api.getAdminBootstrap();
+  assert.equal(expired, 1);
+  assert.equal(api.loadSession()?.token, 'tok-2');
+  stop();
+});
+
 test('non-JSON replies: reads retry once, writes are never repeated', async () => {
   mockFetch(() => '<html>quota</html>');
   const read = await api.getAdminBootstrap();
@@ -167,7 +188,7 @@ test('end to end: every api.ts method is accepted by gas/Code.gs', async () => {
 
   const routed = new Set(calls.map((c) => c.body.action));
   const exported = Object.keys(api).filter(
-    (k) => !['saveSession', 'loadSession', 'logout', 'resetDemoDatabase', 'setMockDriveLowStorage', 'isLiveBackendMode', 'setApiEnvForTesting'].includes(k),
+    (k) => !['saveSession', 'loadSession', 'logout', 'resetDemoDatabase', 'setMockDriveLowStorage', 'isLiveBackendMode', 'setApiEnvForTesting', 'onSessionExpired'].includes(k),
   );
   assert.deepEqual([...routed].sort(), exported.sort());
 });

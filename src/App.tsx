@@ -8,6 +8,7 @@ import { useAdaptive3D } from './hooks/useAdaptive3D';
 import {
   loadSession,
   logout,
+  onSessionExpired,
   resetDemoDatabase,
 } from './lib/api';
 import { checkSavedStudent } from './lib/sessionGuard';
@@ -114,6 +115,12 @@ export default function App() {
     setRoute('landing');
     window.scrollTo({ top: 0, behavior: 'auto' });
   }, []);
+
+  // Only while signed in: a late reply after a manual sign-out must not move the visitor.
+  useEffect(
+    () => (session ? onSessionExpired(() => void handleLogout()) : undefined),
+    [session, handleLogout],
+  );
 
   const handleQuickFillLogin = useCallback((preset: 'approved' | 'pending' | 'admin') => {
     setDemoNotice(null);

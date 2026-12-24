@@ -82,6 +82,16 @@ export function isLiveBackendMode(): boolean {
   return Boolean(env.VITE_APPS_SCRIPT_URL?.trim()) && env.VITE_USE_MOCK_API !== 'true';
 }
 
+let sessionExpiredHandler: (() => void) | null = null;
+
+/** Called when the live backend rejects the current session. Returns an unsubscribe function. */
+export function onSessionExpired(handler: () => void): () => void {
+  sessionExpiredHandler = handler;
+  return () => {
+    if (sessionExpiredHandler === handler) sessionExpiredHandler = null;
+  };
+}
+
 const REQUEST_TIMEOUT_MS = 90_000;
 const MAX_BUSY_RETRIES = 2;
 const BUSY_RETRY_DELAY_MS = 1200;
@@ -127,7 +137,11 @@ async function callApi<T>(action: string, payload: object): Promise<ApiResult<T>
       await delay(BUSY_RETRY_DELAY_MS);
       continue;
     }
-    if (result.code === 'AUTH') saveSession(null);
+    // A late reply for an earlier session must not sign out a newer one.
+    if (result.code === 'AUTH' && !isSignIn && (loadSession()?.token ?? '') === token) {
+      saveSession(null);
+      sessionExpiredHandler?.();
+    }
     return result;
   }
 }
