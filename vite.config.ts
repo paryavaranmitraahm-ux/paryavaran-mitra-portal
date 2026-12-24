@@ -6,6 +6,22 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
   return {
+    build: {
+      rolldownOptions: {
+        output: {
+          // Long-cacheable vendor chunks. three is split in two so each stays under 500 kB;
+          // priorities stop the renderer chunk from absorbing three.core as a dependency.
+          codeSplitting: {
+            groups: [
+              { name: 'react', test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/, priority: 40 },
+              { name: 'icons', test: /node_modules[\\/]lucide-react[\\/]/, priority: 30 },
+              { name: 'three-core', test: /node_modules[\\/]three[\\/]build[\\/]three\.core/, priority: 20 },
+              { name: 'three', test: /node_modules[\\/]three[\\/]/, priority: 10 },
+            ],
+          },
+        },
+      },
+    },
     plugins: [
       react(),
       tailwindcss(),

@@ -34,7 +34,7 @@ Every frontend-to-backend call is a `POST` to the web app URL with `Content-Type
 ## Backend rules
 
 - **Concurrency:** every mutating action runs entirely inside `LockService.getScriptLock().waitLock(15000)` with `try/finally releaseLock()`, and calls `SpreadsheetApp.flush()` before release.
-- **Secrets:** `ADMIN_PASSCODE`, `HMAC_SECRET` and `PIN_PEPPER` live only in Apps Script Script Properties. Never in frontend code, the Sheet, or Git. The one exception is the documented initial passcode in `gas/Setup.gs`, which must be changed right after setup.
+- **Secrets:** `ADMIN_PASSCODE`, `HMAC_SECRET` and `PIN_PEPPER` live only in Apps Script Script Properties. Never in frontend code, the Sheet, or Git. The one exception is the documented `2026` placeholder in `gas/Code.gs` (`PLACEHOLDER_ADMIN_PASSCODE_`), seeded by `setupPortal()`; admin sign-in is refused until it is replaced.
 - **PINs:** 4 digits, stored only as SHA-256 with a per-user random salt. Never store or log plaintext.
 - **Tokens:** HMAC-SHA256 signed, 7-day expiry, verified on every authenticated action. Identity comes from the token, never from the payload.
 - **Approval gate:** Pending/Rejected students may only call `getStudentProfileByEmail` for themselves. Enforce this on the server; UI gating is not security.
