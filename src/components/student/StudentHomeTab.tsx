@@ -1,3 +1,4 @@
+import { formatHours, hoursUnit } from '../../lib/formatHours';
 import {
   AlertTriangle,
   ArrowRight,
@@ -195,14 +196,14 @@ export function StudentHomeTab({
                   / {effectiveTarget}
                 </span>
               ) : null}
-              <span className="pm-mono-label ml-1 text-[#C9D2CB]">hrs approved</span>
+              <span className="pm-mono-label ml-1 text-[#C9D2CB]">{hasTarget ? 'hrs' : hoursUnit(volunteer.approvedHours)} approved</span>
             </div>
           </div>
 
           <div className="rounded-2xl border border-[#D6B072]/28 bg-[#10291F]/90 px-5 py-3.5 text-left sm:text-right">
             <p className="pm-mono-label text-[#D6B072]">Pending Review</p>
             <p className="mt-1.5 font-mono text-2xl font-medium tabular-nums text-[#FCFBF8]">
-              {volunteer.pendingHours} hrs
+              {formatHours(volunteer.pendingHours)}
             </p>
           </div>
         </div>
@@ -235,7 +236,7 @@ export function StudentHomeTab({
               <span className="tabular-nums text-[#E4C892]">{progressPercent}% completed</span>
               <span className="tabular-nums text-[#B4C1B8]">
                 {remainingHours > 0
-                  ? `${remainingHours} hrs remaining to reach target`
+                  ? `${formatHours(remainingHours)} remaining to reach target`
                   : 'Target completed'}
               </span>
             </div>

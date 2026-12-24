@@ -180,7 +180,7 @@ export default function App() {
   return (
     <div
       data-portal-route={route}
-      className={`relative flex min-h-screen flex-col overflow-x-hidden ${
+      className={`relative flex min-h-screen flex-col overflow-x-clip ${
         isAuthenticatedShell ? 'bg-[#F6F3EC]' : isLanding ? 'bg-[#0A1D15]' : 'bg-[#0A1D15]'
       }`}
     >
@@ -288,6 +288,16 @@ export default function App() {
             </div>
           </header>
 
+          {/* 3D / Lite toggle: its own row on phones, a corner pill on wider screens */}
+          <div className="relative z-10 flex justify-end bg-[#0A1D15] px-4 py-2 min-[641px]:contents">
+            <RenderModeToggle
+              mode={adaptive3D.effectiveMode}
+              supportsWebGl={adaptive3D.supportsWebGl}
+              downgradeReason={adaptive3D.downgradeReason}
+              onToggle={adaptive3D.toggleMode}
+            />
+          </div>
+
           <main className="relative z-10 flex flex-1 flex-col">
             {route === 'landing' && (
               <LandingScreen
@@ -323,19 +333,19 @@ export default function App() {
             )}
 
             {route === 'waiting' && activeVolunteer && (
-              <WaitingScreen volunteer={activeVolunteer} onLogout={handleLogout} />
+              <WaitingScreen
+                volunteer={activeVolunteer}
+                onLogout={handleLogout}
+                onStatusChange={(volunteer) => {
+                  setActiveVolunteer(volunteer);
+                  if (volunteer.accountStatus === 'Approved') navigate('student-dashboard');
+                }}
+              />
             )}
           </main>
 
           <OfficialFooter />
 
-          {/* Corner 3D View / Lite Mode Toggle Pill */}
-          <RenderModeToggle
-            mode={adaptive3D.effectiveMode}
-            supportsWebGl={adaptive3D.supportsWebGl}
-            downgradeReason={adaptive3D.downgradeReason}
-            onToggle={adaptive3D.toggleMode}
-          />
         </>
       )}
     </div>

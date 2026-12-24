@@ -1,3 +1,5 @@
+import { useScrollToError } from '../../hooks/useScrollToError';
+import { formatHours } from '../../lib/formatHours';
 import { useEffect, useRef, useState } from 'react';
 import { AlertTriangle, Camera, Loader2, Trash2, Upload, X } from 'lucide-react';
 import {
@@ -58,6 +60,8 @@ export function WorkCompletionModal({
   const [photoError, setPhotoError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const formErrorScroll = useScrollToError<HTMLParagraphElement>(formError);
+  const photoErrorScroll = useScrollToError<HTMLParagraphElement>(photoError);
 
   useEffect(() => {
     if (!context) return;
@@ -163,6 +167,7 @@ export function WorkCompletionModal({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError(null);
+    formErrorScroll.retry();
 
     const parsedHours = Number.parseFloat(claimedHours);
     const parsedReached = peopleReached.trim() === '' ? 0 : Number.parseInt(peopleReached, 10);
@@ -379,7 +384,7 @@ export function WorkCompletionModal({
                 />
                 {linkedAnnouncement && linkedAnnouncement.expectedHours > 0 && (
                   <p className="text-xs text-[#4A5D54]">
-                    Pre-announced expected hours: {linkedAnnouncement.expectedHours} hrs — Ma&apos;am
+                    Pre-announced expected hours: {formatHours(linkedAnnouncement.expectedHours)} — Ma&apos;am
                     will verify final hours
                   </p>
                 )}
@@ -513,7 +518,11 @@ export function WorkCompletionModal({
               )}
 
               {photoError && (
-                <p role="alert" className="text-xs font-medium text-[#9A3412]">
+                <p
+                  ref={photoErrorScroll.ref}
+                  role="alert"
+                  className="text-xs font-medium text-[#9A3412]"
+                >
                   {photoError}
                 </p>
               )}
@@ -521,6 +530,7 @@ export function WorkCompletionModal({
 
             {formError && (
               <p
+                ref={formErrorScroll.ref}
                 role="alert"
                 className="rounded-xl border border-[#9A3412]/25 bg-[#FDF6EC] px-4 py-3 text-xs font-medium text-[#9A3412]"
               >
@@ -528,6 +538,20 @@ export function WorkCompletionModal({
               </p>
             )}
           </div>
+
+          {(compressing || submitting) && (
+            <p
+              role="status"
+              className="flex shrink-0 items-center gap-2 border-t border-[#B88B4A]/35 bg-[#FDF6EC] px-5 py-3 text-xs font-medium text-[#7C2D12] sm:px-7"
+            >
+              <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />
+              {compressing
+                ? 'Compressing photos…'
+                : photos.some((p) => p.fileId.startsWith('local-'))
+                  ? 'Uploading to Drive (this may take 15–30 seconds)…'
+                  : 'Submitting…'}
+            </p>
+          )}
 
           {/* Sticky Footer Actions (shrink-0 preserved) */}
           <div className="flex shrink-0 flex-col-reverse gap-2.5 border-t border-[#0F291E]/10 bg-[#F6F3EC] px-5 py-3.5 sm:flex-row sm:justify-end sm:px-7">

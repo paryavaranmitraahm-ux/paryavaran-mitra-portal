@@ -1,15 +1,30 @@
-import { Clock, LogOut, Mail, ShieldAlert } from 'lucide-react';
+import { useState } from 'react';
+import { Clock, Loader2, LogOut, Mail, ShieldAlert } from 'lucide-react';
 import { BrandLogo } from '../components/BrandLogo';
 import { BRANDING } from '../config/branding';
+import { approvalFeedback, checkSavedStudent } from '../lib/sessionGuard';
 import type { Volunteer } from '../types/portal';
 
 interface WaitingScreenProps {
   volunteer: Volunteer;
   onLogout: () => void;
+  onStatusChange: (volunteer: Volunteer) => void;
 }
 
-export function WaitingScreen({ volunteer, onLogout }: WaitingScreenProps) {
+export function WaitingScreen({ volunteer, onLogout, onStatusChange }: WaitingScreenProps) {
   const isRejected = volunteer.accountStatus === 'Rejected';
+  const [checking, setChecking] = useState(false);
+  const [feedback, setFeedback] = useState<string | null>(null);
+
+  const handleCheck = async () => {
+    setChecking(true);
+    setFeedback(null);
+    const check = await checkSavedStudent(volunteer.email);
+    setChecking(false);
+    setFeedback(approvalFeedback(check));
+    if (check.kind === 'signed-out') onLogout();
+    else if (check.kind === 'valid') onStatusChange(check.volunteer);
+  };
 
   return (
     <div className="relative z-10 mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center px-4 py-10 sm:px-6">
@@ -134,6 +149,15 @@ export function WaitingScreen({ volunteer, onLogout }: WaitingScreenProps) {
             )}
           </dl>
 
+          {feedback && (
+            <p
+              role="status"
+              className="mt-6 rounded-xl border border-[#B88B4A]/35 bg-[#FDF6EC] px-4 py-3 text-sm text-[#7C2D12]"
+            >
+              {feedback}
+            </p>
+          )}
+
           <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <a
               href={`mailto:${BRANDING.email}`}
@@ -146,10 +170,12 @@ export function WaitingScreen({ volunteer, onLogout }: WaitingScreenProps) {
             {!isRejected && (
               <button
                 type="button"
-                onClick={() => window.location.reload()}
+                disabled={checking}
+                onClick={handleCheck}
                 className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-[#0A1D15] px-6 py-2.5 font-mono text-[11px] uppercase tracking-[0.12em] text-[#FCFBF8] hover:bg-[#17382A]"
               >
-                Check Approval Status
+                {checking && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}
+                {checking ? 'Checking…' : 'Check Approval Status'}
               </button>
             )}
 

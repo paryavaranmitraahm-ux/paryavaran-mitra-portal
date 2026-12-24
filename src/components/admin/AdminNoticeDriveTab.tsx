@@ -6,6 +6,7 @@ import {
   HardDrive,
   Pin,
   Sheet,
+  Loader2,
   Star,
 } from 'lucide-react';
 import { formatBytesToGb } from '../../lib/adminLogic';
@@ -25,6 +26,7 @@ interface AdminNoticeDriveTabProps {
   onPublishNotice: (message: string) => Promise<string | null>;
   onToggleLowStorageDemo: (isLow: boolean) => Promise<void>;
   onToggleStarPhoto: (submissionId: string, photoIndex: number) => Promise<void>;
+  busyKey: string | null;
   onOpenLightbox: (photo: SubmissionPhoto, title: string, submissionId: string, photoIndex: number) => void;
 }
 
@@ -35,6 +37,7 @@ export function AdminNoticeDriveTab({
   onPublishNotice,
   onToggleLowStorageDemo,
   onToggleStarPhoto,
+  busyKey,
   onOpenLightbox,
 }: AdminNoticeDriveTabProps) {
   const [noticeText, setNoticeText] = useState(pinnedNotice.message);
@@ -360,11 +363,16 @@ export function AdminNoticeDriveTab({
                   </div>
                   <button
                     type="button"
+                    disabled={busyKey !== null}
                     onClick={() => onToggleStarPhoto(item.submissionId, item.photoIndex)}
                     aria-label="Remove star from photo"
                     className="relative inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full after:absolute after:-inset-2 bg-[#0A1D15] text-[#D6B072] hover:bg-[#17382A]"
                   >
-                    <Star className="h-3.5 w-3.5" fill="currentColor" aria-hidden="true" />
+                    {busyKey === `star:${item.submissionId}:${item.photoIndex}` ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" aria-label="Saving…" />
+                    ) : (
+                      <Star className="h-3.5 w-3.5" fill="currentColor" aria-hidden="true" />
+                    )}
                   </button>
                 </div>
               </div>

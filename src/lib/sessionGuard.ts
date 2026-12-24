@@ -31,3 +31,13 @@ export async function markReadOrReport(
   await onSuccess();
   showToast('All updates marked as read.');
 }
+
+export const STILL_PENDING_MESSAGE =
+  "Still pending — Ma'am hasn't approved your account yet. Please check again after Orientation.";
+
+/** What to tell a waiting student after a check; null when the screen itself will change. */
+export function approvalFeedback(check: SavedStudentCheck): string | null {
+  if (check.kind === 'retry') return 'Could not check just now. Please check your connection and try again.';
+  if (check.kind === 'valid' && check.volunteer.accountStatus === 'Pending') return STILL_PENDING_MESSAGE;
+  return null;
+}

@@ -1,3 +1,5 @@
+import { useActionLock } from '../hooks/useActionLock';
+import { formatHours } from '../lib/formatHours';
 import { useCallback, useEffect, useState } from 'react';
 import {
   AlertTriangle,
@@ -134,54 +136,63 @@ export function AdminDashboardShell({ session, onLogout }: AdminDashboardShellPr
 
   /* -------------------- Action Handlers -------------------- */
 
+  const lock = useActionLock();
+
   const handleReviewSubmission = async (
     submissionId: string,
     payload: ReviewSubmissionPayload,
   ) => {
-    const res = await reviewSubmission(submissionId, payload);
-    if (!res.ok) {
-      showToast(res.error ?? 'Could not update submission.');
-      return false;
-    }
-    await refreshBootstrap();
-    showToast(
-      payload.decision === 'Approved'
-        ? `Approved ${res.data?.approvedHours ?? 0} hrs for ${res.data?.volunteerName ?? 'volunteer'}.`
-        : 'Marked Needs Revision — student notified on Home.',
-    );
-    return true;
+    const done = await lock.run(`review:${submissionId}:${payload.decision}`, async () => {
+      const res = await reviewSubmission(submissionId, payload);
+      if (!res.ok) {
+        showToast(res.error ?? 'Could not update submission.');
+        return false;
+      }
+      await refreshBootstrap();
+      showToast(
+        payload.decision === 'Approved'
+          ? `Approved ${formatHours(res.data?.approvedHours ?? 0)} for ${res.data?.volunteerName ?? 'volunteer'}.`
+          : 'Marked Needs Revision — student notified on Home.',
+      );
+      return true;
+    });
+    return done ?? false;
   };
 
   const handleToggleStarPhoto = async (submissionId: string, photoIndex: number) => {
-    const res = await toggleStarPhoto(submissionId, photoIndex);
-    if (!res.ok) {
-      showToast(res.error ?? 'Could not update photo highlight.');
-      return;
-    }
-    await refreshBootstrap();
-    const isStarred = res.data?.photos[photoIndex]?.starred;
-    showToast(
-      isStarred
-        ? 'Starred · Saved to Keep_Forever_Highlights.'
-        : 'Removed photo from Starred Highlights.',
-    );
+    await lock.run(`star:${submissionId}:${photoIndex}`, async () => {
+      const res = await toggleStarPhoto(submissionId, photoIndex);
+      if (!res.ok) {
+        showToast(res.error ?? 'Could not update photo highlight.');
+        return;
+      }
+      await refreshBootstrap();
+      const isStarred = res.data?.photos[photoIndex]?.starred;
+      showToast(
+        isStarred
+          ? 'Starred · Saved to Keep_Forever_Highlights.'
+          : 'Removed photo from Starred Highlights.',
+      );
+    });
   };
 
   const handleUpdateVolunteerStatus = async (
     email: string,
     payload: VolunteerStatusUpdatePayload,
   ) => {
-    const res = await updateVolunteerStatus(email, payload);
-    if (!res.ok) {
-      showToast(res.error ?? 'Could not update volunteer status.');
-      return;
-    }
-    await refreshBootstrap();
-    showToast(
-      payload.status === 'Approved'
-        ? `${res.data?.fullName ?? 'Volunteer'} approved and unlocked.`
-        : `${res.data?.fullName ?? 'Volunteer'} marked as Rejected.`,
-    );
+    await lock.run(`volunteer:${email}:${payload.status}`, async () => {
+      const res = await updateVolunteerStatus(email, payload);
+      if (!res.ok) {
+        showToast(res.error ?? 'Could not update volunteer status.');
+        return;
+      }
+      await refreshBootstrap();
+      showToast(
+        payload.status === 'Approved'
+          ? `${res.data?.fullName ?? 'Volunteer'} approved and unlocked.`
+          : `${res.data?.fullName ?? 'Volunteer'} marked as Rejected.`,
+      );
+    });
   };
 
   const handleBulkApprove = async (
@@ -189,7 +200,9 @@ export function AdminDashboardShell({ session, onLogout }: AdminDashboardShellPr
     payloadFor: (volunteer: Volunteer) => VolunteerStatusUpdatePayload,
     onProgress: (current: number, total: number) => void,
   ) => {
-    const result = await bulkApprove(volunteers, payloadFor, updateVolunteerStatus, onProgress);
+    const result = (await lock.run('bulk', () =>
+      bulkApprove(volunteers, payloadFor, updateVolunteerStatus, onProgress),
+    )) ?? { approved: 0, failed: [], notAttempted: volunteers.length };
     // notAttempted > 0 means the session ended and the app is signing out.
     if (result.notAttempted === 0) await refreshBootstrap();
     showToast(
@@ -204,13 +217,15 @@ export function AdminDashboardShell({ session, onLogout }: AdminDashboardShellPr
     proposalId: string,
     payload: ReviewProposalPayload,
   ) => {
-    const res = await reviewProposal(proposalId, payload);
-    if (!res.ok) {
-      showToast(res.error ?? 'Could not review proposal.');
-      return;
-    }
-    await refreshBootstrap();
-    showToast(`Proposal ${payload.decision.toLowerCase()}.`);
+    await lock.run(`proposal:${proposalId}:${payload.decision}`, async () => {
+      const res = await reviewProposal(proposalId, payload);
+      if (!res.ok) {
+        showToast(res.error ?? 'Could not review proposal.');
+        return;
+      }
+      await refreshBootstrap();
+      showToast(`Proposal ${payload.decision.toLowerCase()}.`);
+    });
   };
 
   const handleCreateAnnouncement = async (
@@ -331,7 +346,7 @@ export function AdminDashboardShell({ session, onLogout }: AdminDashboardShellPr
   const storageStats = bootstrap?.storageStats;
 
   return (
-    <div className="relative z-10 flex min-h-screen overflow-x-hidden bg-[#F6F3EC]">
+    <div className="relative z-10 flex min-h-screen overflow-x-clip bg-[#F6F3EC]">
       {/* Dark Canopy Obsidian Desktop Sidebar */}
       <aside className="pm-scroll-dark sticky top-0 hidden h-screen w-[272px] shrink-0 flex-col border-r border-[#D6B072]/20 bg-[#0A1D15] text-[#FCFBF8] lg:flex">
         <div className="flex items-center gap-3 border-b border-[#D6B072]/18 px-6 py-6">
@@ -527,6 +542,7 @@ export function AdminDashboardShell({ session, onLogout }: AdminDashboardShellPr
                   onToggleStarPhoto={handleToggleStarPhoto}
                   onUpdateVolunteerStatus={handleUpdateVolunteerStatus}
                   onBulkApprove={handleBulkApprove}
+                  busyKey={lock.busyKey}
                   onReviewProposal={handleReviewProposal}
                   onOpenLightbox={(photo, title, submissionId, photoIndex) =>
                     setLightboxState({ photo, title, submissionId, photoIndex })
@@ -547,6 +563,7 @@ export function AdminDashboardShell({ session, onLogout }: AdminDashboardShellPr
 
               {activeTab === 'volunteers' && (
                 <AdminVolunteersTab
+                  busyKey={lock.busyKey}
                   volunteers={bootstrap.volunteers}
                   groups={bootstrap.groups}
                   submissions={bootstrap.submissions}
@@ -574,6 +591,7 @@ export function AdminDashboardShell({ session, onLogout }: AdminDashboardShellPr
 
               {activeTab === 'notice' && (
                 <AdminNoticeDriveTab
+                  busyKey={lock.busyKey}
                   pinnedNotice={bootstrap.pinnedNotice}
                   storageStats={bootstrap.storageStats}
                   submissions={bootstrap.submissions}
@@ -638,6 +656,7 @@ export function AdminDashboardShell({ session, onLogout }: AdminDashboardShellPr
         photo={lightboxState?.photo ?? null}
         title={lightboxState?.title}
         onClose={() => setLightboxState(null)}
+        saving={lock.busyKey !== null}
         onToggleStar={
           lightboxState
             ? () => handleToggleStarPhoto(lightboxState.submissionId, lightboxState.photoIndex)

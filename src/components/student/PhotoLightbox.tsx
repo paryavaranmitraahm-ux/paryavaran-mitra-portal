@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { ExternalLink, Star, X } from 'lucide-react';
+import { ExternalLink, Loader2, Star, X } from 'lucide-react';
 import type { SubmissionPhoto } from '../../types/portal';
 
 interface PhotoLightboxProps {
@@ -7,9 +7,10 @@ interface PhotoLightboxProps {
   title?: string;
   onClose: () => void;
   onToggleStar?: () => void;
+  saving?: boolean;
 }
 
-export function PhotoLightbox({ photo, title, onClose, onToggleStar }: PhotoLightboxProps) {
+export function PhotoLightbox({ photo, title, onClose, onToggleStar, saving = false }: PhotoLightboxProps) {
   useEffect(() => {
     if (!photo) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -74,18 +75,23 @@ export function PhotoLightbox({ photo, title, onClose, onToggleStar }: PhotoLigh
               <button
                 type="button"
                 onClick={onToggleStar}
+                disabled={saving}
                 className={`inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 py-2 font-mono text-[10.5px] uppercase tracking-[0.1em] transition ${
                   photo.starred
                     ? 'bg-[#D6B072] text-[#0A1D15] hover:bg-[#E4C892]'
                     : 'border border-[#D6B072]/35 bg-[#10291F] text-[#FCFBF8] hover:border-[#D6B072]'
                 }`}
               >
-                <Star
-                  className="h-3.5 w-3.5"
-                  fill={photo.starred ? 'currentColor' : 'none'}
-                  aria-hidden="true"
-                />
-                <span>{photo.starred ? 'Starred' : 'Star / Keep Best'}</span>
+                {saving ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                ) : (
+                  <Star
+                    className="h-3.5 w-3.5"
+                    fill={photo.starred ? 'currentColor' : 'none'}
+                    aria-hidden="true"
+                  />
+                )}
+                <span>{saving ? 'Saving…' : photo.starred ? 'Starred' : 'Star / Keep Best'}</span>
               </button>
             )}
             <a

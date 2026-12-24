@@ -1,3 +1,4 @@
+import { hoursUnit } from '../../lib/formatHours';
 import { useState } from 'react';
 import { Edit3, Plus, Search, Trash2, Users, X } from 'lucide-react';
 import type { GroupPayload, Volunteer, VolunteerGroup } from '../../types/portal';
@@ -185,7 +186,7 @@ export function AdminGroupsTab({
                     </p>
                     <p className="mt-0.5 font-display text-2xl font-medium tabular-nums">
                       {group.defaultTargetHours}
-                      <span className="ml-0.5 font-mono text-[10px] text-[#B4C1B8]">hrs</span>
+                      <span className="ml-0.5 font-mono text-[10px] text-[#B4C1B8]">{hoursUnit(group.defaultTargetHours)}</span>
                     </p>
                   </div>
                 </div>

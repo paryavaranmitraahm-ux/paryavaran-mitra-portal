@@ -1,9 +1,11 @@
+import { formatHours, hoursUnit } from '../../lib/formatHours';
 import { useState } from 'react';
 import {
   Check,
   Copy,
   Download,
   KeyRound,
+  Loader2,
   Search,
   Star,
   X,
@@ -30,6 +32,7 @@ interface AdminVolunteersTabProps {
   onReviewSubmission: (id: string, payload: ReviewSubmissionPayload) => Promise<boolean>;
   onToggleStarPhoto: (submissionId: string, photoIndex: number) => Promise<void>;
   onOpenLightbox: (photo: SubmissionPhoto, title: string, submissionId: string, photoIndex: number) => void;
+  busyKey: string | null;
 }
 
 export function AdminVolunteersTab({
@@ -42,6 +45,7 @@ export function AdminVolunteersTab({
   onReviewSubmission,
   onToggleStarPhoto,
   onOpenLightbox,
+  busyKey,
 }: AdminVolunteersTabProps) {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'All' | 'Approved' | 'Pending' | 'Rejected'>('All');
@@ -280,7 +284,7 @@ export function AdminVolunteersTab({
                     <td className="px-4 py-4 text-right tabular-nums">
                       <p className="font-display text-xl font-medium text-[#14532D]">
                         {vol.approvedHours}{' '}
-                        <span className="font-mono text-xs text-[#4A5D54]">hrs</span>
+                        <span className="font-mono text-xs text-[#4A5D54]">{hoursUnit(vol.approvedHours)}</span>
                         {vol.targetHours > 0 && (
                           <span className="ml-1 font-mono text-xs font-normal text-[#63756C]">
                             / {vol.targetHours}
@@ -353,7 +357,7 @@ export function AdminVolunteersTab({
                   {vol.groupId ? groupNameById.get(vol.groupId) ?? '—' : 'Unassigned'}
                 </span>
                 <span className="font-mono font-semibold tabular-nums text-[#14532D]">
-                  {vol.approvedHours} hrs
+                  {formatHours(vol.approvedHours)}
                   {vol.targetHours > 0 ? ` / ${vol.targetHours}` : ''}
                 </span>
               </div>
@@ -409,13 +413,13 @@ export function AdminVolunteersTab({
                 <div className="p-4">
                   <p className="pm-mono-label text-[#4A5D54]">Verified Approved</p>
                   <p className="mt-1.5 font-display text-3xl font-medium tabular-nums text-[#14532D]">
-                    {selectedVolunteer.approvedHours} hrs
+                    {formatHours(selectedVolunteer.approvedHours)}
                   </p>
                 </div>
                 <div className="p-4">
                   <p className="pm-mono-label text-[#4A5D54]">Pending Hours</p>
                   <p className="mt-1.5 font-display text-3xl font-medium tabular-nums text-[#997035]">
-                    {selectedVolunteer.pendingHours} hrs
+                    {formatHours(selectedVolunteer.pendingHours)}
                   </p>
                 </div>
               </div>
@@ -510,7 +514,7 @@ export function AdminVolunteersTab({
                       <option value="">Unassigned</option>
                       {groups.map((g) => (
                         <option key={g.id} value={g.id}>
-                          {g.name} ({g.defaultTargetHours} hrs)
+                          {g.name} ({formatHours(g.defaultTargetHours)})
                         </option>
                       ))}
                     </select>
@@ -686,8 +690,8 @@ export function AdminVolunteersTab({
                         </div>
                         <p className="mt-1.5 font-mono text-[11px] tabular-nums text-[#2A4035]">
                           {sub.status === 'Approved'
-                            ? `Approved: ${sub.approvedHours} hrs (Claimed: ${sub.claimedHours} hrs)`
-                            : `Claimed: ${sub.claimedHours} hrs`}
+                            ? `Approved: ${formatHours(sub.approvedHours)} (Claimed: ${formatHours(sub.claimedHours)})`
+                            : `Claimed: ${formatHours(sub.claimedHours)}`}
                         </p>
                         {sub.status === 'Approved' &&
                           (hoursEdit?.id === sub.id ? (
@@ -749,6 +753,8 @@ export function AdminVolunteersTab({
                                 </button>
                                 <button
                                   type="button"
+                                  disabled={busyKey !== null}
+                                  aria-busy={busyKey === `star:${sub.id}:${idx}`}
                                   onClick={() => onToggleStarPhoto(sub.id, idx)}
                                   aria-label={photo.starred ? 'Unstar photo' : 'Star photo'}
                                   className={`absolute -right-1 -top-1 inline-flex h-6 w-6 items-center justify-center rounded-full shadow-xs after:absolute after:-inset-2.5 ${
@@ -757,11 +763,15 @@ export function AdminVolunteersTab({
                                       : 'bg-white text-[#4A5D54] ring-1 ring-[#0F291E]/15'
                                   }`}
                                 >
-                                  <Star
+                                  {busyKey === `star:${sub.id}:${idx}` ? (
+                                    <Loader2 className="h-3 w-3 animate-spin" aria-label="Saving…" />
+                                  ) : (
+                                    <Star
                                     className="h-3 w-3"
                                     fill={photo.starred ? 'currentColor' : 'none'}
                                     aria-hidden="true"
                                   />
+                                  )}
                                 </button>
                               </div>
                             ))}

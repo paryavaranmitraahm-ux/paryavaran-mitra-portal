@@ -1,3 +1,4 @@
+import { formatHours } from '../../lib/formatHours';
 import { Info, ShieldCheck } from 'lucide-react';
 import { BrandLogo } from '../BrandLogo';
 import { BRANDING } from '../../config/branding';
@@ -87,7 +88,7 @@ export function StudentProfileTab({ volunteer, group }: StudentProfileTabProps) 
               </p>
               <p className="mt-0.5 text-xs font-medium text-[#E4C892]">
                 {group?.name ?? 'General Track'}
-                {effectiveTarget > 0 ? ` · ${effectiveTarget} hrs` : ''}
+                {effectiveTarget > 0 ? ` · ${formatHours(effectiveTarget)}` : ''}
               </p>
             </div>
           </div>

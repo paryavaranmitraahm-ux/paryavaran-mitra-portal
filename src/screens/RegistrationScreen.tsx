@@ -1,3 +1,4 @@
+import { useScrollToError } from '../hooks/useScrollToError';
 import { useState } from 'react';
 import { ArrowLeft, ChevronDown, ChevronUp, Loader2, Plus, X } from 'lucide-react';
 import { BrandLogo } from '../components/BrandLogo';
@@ -47,6 +48,7 @@ export function RegistrationScreen({ onSuccess, onNavigate }: RegistrationScreen
   const [errors, setErrors] = useState<RegistrationFieldErrors>({});
   const [serverError, setServerError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const serverErrorScroll = useScrollToError<HTMLDivElement>(serverError);
 
   const updateField = <K extends keyof StudentRegistrationPayload>(
     key: K,
@@ -82,6 +84,7 @@ export function RegistrationScreen({ onSuccess, onNavigate }: RegistrationScreen
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setServerError(null);
+    serverErrorScroll.retry();
 
     const validationErrors = validateRegistrationPayload(form);
     setErrors(validationErrors);
@@ -91,7 +94,14 @@ export function RegistrationScreen({ onSuccess, onNavigate }: RegistrationScreen
       }
       const firstKey = Object.keys(validationErrors)[0];
       const el = document.getElementById(`reg-${firstKey}`);
-      el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      // Some fields have no matching id: scroll to the first message once it renders.
+      else
+        requestAnimationFrame(() =>
+          document
+            .querySelector('form [role="alert"]')
+            ?.scrollIntoView({ behavior: 'smooth', block: 'center' }),
+        );
       return;
     }
 
@@ -599,6 +609,7 @@ export function RegistrationScreen({ onSuccess, onNavigate }: RegistrationScreen
 
             {serverError && (
               <div
+                ref={serverErrorScroll.ref}
                 role="alert"
                 className="rounded-xl border border-[#9A3412]/25 bg-[#FDF6EC] px-4 py-3 text-xs font-medium text-[#9A3412]"
               >

@@ -1,3 +1,4 @@
+import { formatHours } from '../../lib/formatHours';
 import { useState } from 'react';
 import {
   AlertCircle,
@@ -6,6 +7,7 @@ import {
   ClipboardCheck,
   Clock,
   Lightbulb,
+  Loader2,
   MapPin,
   Star,
   UserPlus,
@@ -51,6 +53,7 @@ interface AdminQueueTabProps {
   ) => Promise<BulkResult>;
   onReviewProposal: (id: string, payload: ReviewProposalPayload) => Promise<void>;
   onOpenLightbox: (photo: SubmissionPhoto, title: string, submissionId: string, photoIndex: number) => void;
+  busyKey: string | null;
 }
 
 function getAnnouncementTitle(announcements: WorkAnnouncement[], id: string | null): string | null {
@@ -81,7 +84,9 @@ export function AdminQueueTab({
   onBulkApprove,
   onReviewProposal,
   onOpenLightbox,
+  busyKey,
 }: AdminQueueTabProps) {
+  const locked = busyKey !== null;
   const [subTab, setSubTab] = useState<QueueSubTab>('reviews');
   const [showProposalHistory, setShowProposalHistory] = useState(false);
 
@@ -293,7 +298,7 @@ export function AdminQueueTab({
       <div
         role="tablist"
         aria-label="Queue sections"
-        className="flex gap-1 overflow-x-auto whitespace-nowrap border-b border-[#0F291E]/12"
+        className="flex gap-1 overflow-x-auto overflow-y-hidden whitespace-nowrap border-b border-[#0F291E]/12 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {subTabs.map((t) => {
           const Icon = t.icon;
@@ -321,7 +326,7 @@ export function AdminQueueTab({
               </span>
               {active && (
                 <span
-                  className="absolute bottom-[-1px] left-2 right-2 h-[2px] rounded-full bg-[#B88B4A]"
+                  className="absolute bottom-0 left-2 right-2 h-[2px] rounded-full bg-[#B88B4A]"
                   aria-hidden="true"
                 />
               )}
@@ -394,11 +399,11 @@ export function AdminQueueTab({
                         <div className="shrink-0 rounded-xl border border-[#0F291E]/10 bg-[#F6F3EC] px-4 py-2 text-right">
                           <p className="pm-mono-label text-[#4A5D54]">Claimed</p>
                           <p className="mt-0.5 font-display text-2xl font-medium tabular-nums text-[#0F291E]">
-                            {sub.claimedHours} hrs
+                            {formatHours(sub.claimedHours)}
                           </p>
                           {expectedHrs !== null && (
                             <p className="font-mono text-[10px] text-[#4A5D54]">
-                              Expected: {expectedHrs} hrs
+                              Expected: {formatHours(expectedHrs)}
                             </p>
                           )}
                         </div>
@@ -411,7 +416,7 @@ export function AdminQueueTab({
                         >
                           Check before approving: this student has {otherLogs.length} other log
                           {otherLogs.length > 1 ? 's' : ''} for this drive (
-                          {otherLogs.map((o) => `${o.claimedHours} hrs, ${o.status}`).join('; ')}).
+                          {otherLogs.map((o) => `${formatHours(o.claimedHours)}, ${o.status}`).join('; ')}).
                         </p>
                       )}
 
@@ -490,6 +495,8 @@ export function AdminQueueTab({
                                 </button>
                                 <button
                                   type="button"
+                                  disabled={locked}
+                                  aria-busy={busyKey === `star:${sub.id}:${idx}`}
                                   onClick={() => onToggleStarPhoto(sub.id, idx)}
                                   className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full px-3 py-1 font-mono text-[10px] uppercase tracking-[0.08em] transition ${
                                     photo.starred
@@ -497,12 +504,22 @@ export function AdminQueueTab({
                                       : 'border border-[#0F291E]/15 bg-white text-[#4A5D54] hover:border-[#B88B4A] hover:text-[#0F291E]'
                                   }`}
                                 >
+                                  {busyKey === `star:${sub.id}:${idx}` ? (
+                                    <Loader2 className="h-3 w-3 shrink-0 animate-spin" aria-hidden="true" />
+                                  ) : (
                                   <Star
                                     className="h-3 w-3 shrink-0"
                                     fill={photo.starred ? 'currentColor' : 'none'}
                                     aria-hidden="true"
                                   />
-                                  <span>{photo.starred ? 'Starred · Keep' : 'Star / Keep Best'}</span>
+                                  )}
+                                  <span>
+                                    {busyKey === `star:${sub.id}:${idx}`
+                                      ? 'Saving…'
+                                      : photo.starred
+                                        ? 'Starred · Keep'
+                                        : 'Star / Keep Best'}
+                                  </span>
                                 </button>
                               </div>
                             ))}
@@ -537,7 +554,7 @@ export function AdminQueueTab({
                           />
                           {isAdjusted && (
                             <p className="mt-1 text-[11px] font-medium text-[#9A3412]">
-                              Adjusted from {sub.claimedHours} hrs
+                              Adjusted from {formatHours(sub.claimedHours)}
                             </p>
                           )}
                         </div>
@@ -575,21 +592,21 @@ export function AdminQueueTab({
                       <div className="flex flex-col gap-2.5">
                         <button
                           type="button"
-                          disabled={draft.busy}
+                          disabled={draft.busy || locked}
                           onClick={() => handleSubmissionDecision(sub, 'Approved')}
                           className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full bg-[#0A1D15] px-5 py-2.5 font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-[#FCFBF8] transition hover:bg-[#17382A] disabled:opacity-60"
                         >
                           <CheckCircle2 className="h-4 w-4 text-[#D6B072]" aria-hidden="true" />
-                          <span>Approve Hours</span>
+                          <span>{busyKey === `review:${sub.id}:Approved` ? 'Saving…' : 'Approve Hours'}</span>
                         </button>
                         <button
                           type="button"
-                          disabled={draft.busy}
+                          disabled={draft.busy || locked}
                           onClick={() => handleSubmissionDecision(sub, 'Needs Revision')}
                           className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border border-[#B45309]/40 bg-[#FDF6EC] px-4 py-2.5 font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-[#9A3412] transition hover:bg-white disabled:opacity-60"
                         >
                           <AlertCircle className="h-4 w-4" aria-hidden="true" />
-                          <span>Request Revision</span>
+                          <span>{busyKey === `review:${sub.id}:Needs Revision` ? 'Saving…' : 'Request Revision'}</span>
                         </button>
                       </div>
                     </div>
@@ -670,7 +687,7 @@ export function AdminQueueTab({
                         <option value="">No Group Assigned (keeps any existing group)</option>
                         {groups.map((g) => (
                           <option key={g.id} value={g.id}>
-                            {g.name} ({g.defaultTargetHours} hrs default)
+                            {g.name} ({formatHours(g.defaultTargetHours)} default)
                           </option>
                         ))}
                       </select>
@@ -704,7 +721,7 @@ export function AdminQueueTab({
                   <div className="flex flex-wrap items-center gap-2.5">
                     <button
                       type="button"
-                      disabled={Boolean(bulkHoursError)}
+                      disabled={Boolean(bulkHoursError) || locked}
                       onClick={bulkConfirm ? handleBulkApprove : () => setBulkConfirm(true)}
                       className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#0A1D15] px-6 py-2.5 font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-[#FCFBF8] transition hover:bg-[#17382A] disabled:opacity-60"
                     >
@@ -857,7 +874,7 @@ export function AdminQueueTab({
                             <option value="">No Group Assigned</option>
                             {groups.map((g) => (
                               <option key={g.id} value={g.id}>
-                                {g.name} ({g.defaultTargetHours} hrs default)
+                                {g.name} ({formatHours(g.defaultTargetHours)} default)
                               </option>
                             ))}
                           </select>
@@ -895,16 +912,18 @@ export function AdminQueueTab({
                       <div className="mt-4 flex flex-wrap gap-2.5">
                         <button
                           type="button"
-                          disabled={draft.busy || bulkBusy}
+                          disabled={draft.busy || bulkBusy || locked}
                           onClick={() => handleApproveVolunteer(vol, 'Approved')}
                           className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-[#0A1D15] px-6 py-2.5 font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-[#FCFBF8] transition hover:bg-[#17382A] disabled:opacity-60"
                         >
                           <CheckCircle2 className="h-4 w-4 text-[#D6B072]" aria-hidden="true" />
-                          <span>Approve Volunteer</span>
+                          <span>
+                            {busyKey === `volunteer:${vol.email}:Approved` ? 'Saving…' : 'Approve Volunteer'}
+                          </span>
                         </button>
                         <button
                           type="button"
-                          disabled={draft.busy || bulkBusy}
+                          disabled={draft.busy || bulkBusy || locked}
                           onClick={() => {
                             if (confirmReject !== vol.email) return setConfirmReject(vol.email);
                             setConfirmReject(null);
@@ -1032,16 +1051,16 @@ export function AdminQueueTab({
                       <div className="flex flex-wrap gap-2.5">
                         <button
                           type="button"
-                          disabled={draft.busy}
+                          disabled={draft.busy || locked}
                           onClick={() => handleProposalAction(prop, 'Approved')}
                           className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#0A1D15] px-6 py-2.5 font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-[#FCFBF8] transition hover:bg-[#17382A] disabled:opacity-60"
                         >
                           <CheckCircle2 className="h-4 w-4 text-[#D6B072]" aria-hidden="true" />
-                          <span>Approve Proposal</span>
+                          <span>{busyKey === `proposal:${prop.id}:Approved` ? 'Saving…' : 'Approve Proposal'}</span>
                         </button>
                         <button
                           type="button"
-                          disabled={draft.busy}
+                          disabled={draft.busy || locked}
                           onClick={() => handleProposalAction(prop, 'Rejected')}
                           className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#9A3412]/30 bg-white px-5 py-2.5 font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-[#9A3412] transition hover:bg-[#FDF6EC] disabled:opacity-60"
                         >

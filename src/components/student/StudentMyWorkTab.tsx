@@ -1,3 +1,4 @@
+import { formatHours } from '../../lib/formatHours';
 import { useState } from 'react';
 import {
   AlertTriangle,
@@ -171,10 +172,10 @@ export function StudentMyWorkTab({
                       <>
                         <p className="pm-mono-label text-[#4A5D54]">Approved Hours</p>
                         <p className="mt-1 font-mono text-base font-semibold tabular-nums text-[#14532D]">
-                          {sub.approvedHours} hrs
+                          {formatHours(sub.approvedHours)}
                           {hoursAdjusted && (
                             <span className="ml-1.5 text-xs font-normal text-[#4A5D54]">
-                              (Claimed: {sub.claimedHours} hrs)
+                              (Claimed: {formatHours(sub.claimedHours)})
                             </span>
                           )}
                         </p>
@@ -183,7 +184,7 @@ export function StudentMyWorkTab({
                       <>
                         <p className="pm-mono-label text-[#4A5D54]">Claimed Hours</p>
                         <p className="mt-1 font-mono text-base font-semibold tabular-nums text-[#0F291E]">
-                          {sub.claimedHours} hrs
+                          {formatHours(sub.claimedHours)}
                         </p>
                       </>
                     )}

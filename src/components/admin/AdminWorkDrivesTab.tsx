@@ -1,3 +1,4 @@
+import { formatHours } from '../../lib/formatHours';
 import { useState } from 'react';
 import {
   Calendar,
@@ -249,7 +250,7 @@ export function AdminWorkDrivesTab({
                       </span>
                       <span className="font-mono text-[10.5px] uppercase tracking-[0.08em] text-[#4A5D54]">
                         {ann.expectedHours > 0
-                          ? `Expected: ${ann.expectedHours} hrs`
+                          ? `Expected: ${formatHours(ann.expectedHours)}`
                           : 'Flexible Hours'}
                       </span>
                     </div>

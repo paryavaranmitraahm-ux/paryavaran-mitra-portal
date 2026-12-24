@@ -217,7 +217,7 @@ export function StudentDashboardShell({ volunteer, onLogout }: StudentDashboardS
   };
 
   return (
-    <div className="relative z-10 flex min-h-screen overflow-x-hidden bg-[#F6F3EC]">
+    <div className="relative z-10 flex min-h-screen overflow-x-clip bg-[#F6F3EC]">
       {/* Dark Canopy Obsidian Desktop Sidebar */}
       <aside className="pm-scroll-dark sticky top-0 hidden h-screen w-[272px] shrink-0 flex-col border-r border-[#D6B072]/20 bg-[#0A1D15] text-[#FCFBF8] lg:flex">
         <div className="flex items-center gap-3 border-b border-[#D6B072]/18 px-6 py-6">

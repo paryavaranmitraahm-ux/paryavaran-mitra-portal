@@ -1,3 +1,4 @@
+import { formatHours } from '../../lib/formatHours';
 import { useEffect } from 'react';
 import { Calendar, Camera, Clock, Loader2, MapPin, Users, X } from 'lucide-react';
 import { formatShortDate } from '../../lib/notifications';
@@ -100,7 +101,7 @@ export function JoinDriveModal({
                   {announcement.photoRequired ? '1–2 photos required after completion' : 'Photos optional'}
                   {' · '}
                   {announcement.expectedHours > 0
-                    ? `Expected: ${announcement.expectedHours} hrs`
+                    ? `Expected: ${formatHours(announcement.expectedHours)}`
                     : 'Flexible hours — Ma’am verifies'}
                 </dd>
               </div>
