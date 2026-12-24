@@ -57,15 +57,94 @@ import {
 } from './validation';
 
 /**
- * Swap to `false` in Phase 2 when connecting to the Google Apps Script Web App URL.
+ * Live mode is on when VITE_APPS_SCRIPT_URL is set and VITE_USE_MOCK_API is not 'true'.
  * All UI modules communicate strictly through this async API module.
  */
-export const USE_MOCK_API = true;
+type ApiEnv = { VITE_APPS_SCRIPT_URL?: string; VITE_USE_MOCK_API?: string };
+
+let envOverride: ApiEnv | null = null;
+
+export function setApiEnvForTesting(env: ApiEnv | null): void {
+  envOverride = env;
+}
+
+function apiEnv(): ApiEnv {
+  return (
+    envOverride ?? {
+      VITE_APPS_SCRIPT_URL: import.meta.env?.VITE_APPS_SCRIPT_URL,
+      VITE_USE_MOCK_API: import.meta.env?.VITE_USE_MOCK_API,
+    }
+  );
+}
+
+export function isLiveBackendMode(): boolean {
+  const env = apiEnv();
+  return Boolean(env.VITE_APPS_SCRIPT_URL?.trim()) && env.VITE_USE_MOCK_API !== 'true';
+}
+
+const REQUEST_TIMEOUT_MS = 90_000;
+const MAX_BUSY_RETRIES = 2;
+const BUSY_RETRY_DELAY_MS = 1200;
+
+async function callApi<T>(action: string, payload: object): Promise<ApiResult<T>> {
+  const url = apiEnv().VITE_APPS_SCRIPT_URL!.trim();
+  const isRead = action.startsWith('get');
+  const isSignIn = action === 'loginStudent' || action === 'loginAdmin' || action === 'registerStudent';
+  const token = isSignIn ? '' : (loadSession()?.token ?? '');
+
+  for (let attempt = 0; ; attempt += 1) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+    let result: ApiResult<T>;
+    try {
+      // text/plain keeps this a "simple" request: Apps Script cannot answer a CORS preflight.
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        redirect: 'follow',
+        body: JSON.stringify({ action, token, payload }),
+        signal: controller.signal,
+      });
+      const parsed = JSON.parse(await response.text()) as ApiResult<T>;
+      if (typeof parsed?.ok !== 'boolean') throw new Error('Unexpected response shape');
+      result = parsed;
+    } catch {
+      // Only reads are safe to repeat: a write may have reached the server before the failure.
+      if (isRead && attempt === 0) continue;
+      return {
+        ok: false,
+        // A login saves nothing, so the user can simply try again.
+        error: isRead || action.startsWith('login')
+          ? 'Could not reach the server. Please check your connection and try again.'
+          : 'Could not confirm the server received this. Please refresh and check before trying again.',
+      };
+    } finally {
+      clearTimeout(timer);
+    }
+
+    // BUSY means the server lock was never acquired, so nothing was written.
+    if (result.code === 'BUSY' && attempt < MAX_BUSY_RETRIES) {
+      await delay(BUSY_RETRY_DELAY_MS);
+      continue;
+    }
+    if (result.code === 'AUTH') saveSession(null);
+    return result;
+  }
+}
+
+async function signIn<T extends { session: AuthSession }>(
+  action: string,
+  payload: object,
+): Promise<ApiResult<T>> {
+  const result = await callApi<T>(action, payload);
+  if (result.ok && result.data) saveSession(result.data.session);
+  return result;
+}
 
 const MOCK_LATENCY_MS = 180;
 
 function delay(ms = MOCK_LATENCY_MS): Promise<void> {
-  return new Promise((resolve) => window.setTimeout(resolve, ms));
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 function makeMockToken(prefix: string): string {
@@ -101,10 +180,8 @@ export async function loginStudent(
   rawEmail: string,
   pin: string,
 ): Promise<ApiResult<{ session: AuthSession; volunteer: Volunteer }>> {
+  if (isLiveBackendMode()) return signIn('loginStudent', { email: normalizeEmail(rawEmail), pin });
   await delay();
-  if (!USE_MOCK_API) {
-    return { ok: false, error: 'Live backend endpoint is not yet connected.' };
-  }
 
   const email = normalizeEmail(rawEmail);
   const db = loadMockDb();
@@ -141,10 +218,8 @@ export async function loginStudent(
 export async function registerStudent(
   payload: StudentRegistrationPayload,
 ): Promise<ApiResult<{ session: AuthSession; volunteer: Volunteer }>> {
+  if (isLiveBackendMode()) return signIn('registerStudent', payload);
   await delay(240);
-  if (!USE_MOCK_API) {
-    return { ok: false, error: 'Live backend endpoint is not yet connected.' };
-  }
 
   const errors = validateRegistrationPayload(payload);
   const firstError = Object.values(errors)[0];
@@ -234,10 +309,8 @@ export async function registerStudent(
 export async function loginAdmin(
   passcode: string,
 ): Promise<ApiResult<{ session: AuthSession }>> {
+  if (isLiveBackendMode()) return signIn('loginAdmin', { passcode });
   await delay();
-  if (!USE_MOCK_API) {
-    return { ok: false, error: 'Live backend endpoint is not yet connected.' };
-  }
 
   const db = loadMockDb();
   if (passcode.trim() !== db.adminPasscode) {
@@ -266,6 +339,7 @@ export async function logout(): Promise<ApiResult<null>> {
 export async function getStudentProfileByEmail(
   email: string,
 ): Promise<ApiResult<Volunteer>> {
+  if (isLiveBackendMode()) return callApi('getStudentProfileByEmail', { email });
   await delay(100);
   const db = loadMockDb();
   const volunteer = db.volunteers.find((v) => v.email === normalizeEmail(email));
@@ -278,6 +352,7 @@ export async function getStudentProfileByEmail(
 export async function getStudentBootstrap(
   email: string,
 ): Promise<ApiResult<StudentBootstrapData>> {
+  if (isLiveBackendMode()) return callApi('getStudentBootstrap', { email });
   await delay(120);
   const db = loadMockDb();
   const normalized = normalizeEmail(email);
@@ -309,6 +384,7 @@ export async function getStudentBootstrap(
 }
 
 export async function getAdminBootstrap(): Promise<ApiResult<AdminBootstrapData>> {
+  if (isLiveBackendMode()) return callApi('getAdminBootstrap', {});
   await delay(120);
   const db = loadMockDb();
   for (const volunteer of db.volunteers) {
@@ -330,6 +406,7 @@ export async function getAdminBootstrap(): Promise<ApiResult<AdminBootstrapData>
 }
 
 export function resetDemoDatabase(): void {
+  if (isLiveBackendMode()) return;
   resetMockDb();
   saveSession(null);
 }
@@ -341,10 +418,8 @@ export function resetDemoDatabase(): void {
 export async function markNotificationsSeen(
   email: string,
 ): Promise<ApiResult<Volunteer>> {
+  if (isLiveBackendMode()) return callApi('markNotificationsSeen', { email });
   await delay(90);
-  if (!USE_MOCK_API) {
-    return { ok: false, error: 'Live backend endpoint is not yet connected.' };
-  }
   const db = loadMockDb();
   const res = applyMarkNotificationsSeen(db, email, new Date().toISOString());
   if (res.ok) saveMockDb(db);
@@ -355,10 +430,8 @@ export async function joinAnnouncement(
   announcementId: string,
   volunteerEmail: string,
 ): Promise<ApiResult<WorkAnnouncement>> {
+  if (isLiveBackendMode()) return callApi('joinAnnouncement', { announcementId, volunteerEmail });
   await delay(140);
-  if (!USE_MOCK_API) {
-    return { ok: false, error: 'Live backend endpoint is not yet connected.' };
-  }
   const db = loadMockDb();
   const res = applyJoinAnnouncement(db, announcementId, volunteerEmail);
   if (res.ok) saveMockDb(db);
@@ -368,10 +441,8 @@ export async function joinAnnouncement(
 export async function submitWorkLog(
   payload: WorkLogSubmitPayload,
 ): Promise<ApiResult<WorkSubmission>> {
+  if (isLiveBackendMode()) return callApi('submitWorkLog', payload);
   await delay(180);
-  if (!USE_MOCK_API) {
-    return { ok: false, error: 'Live backend endpoint is not yet connected.' };
-  }
   const db = loadMockDb();
   const res = applySubmitWorkLog(db, payload, new Date().toISOString());
   if (res.ok) saveMockDb(db);
@@ -382,10 +453,8 @@ export async function resubmitWorkLog(
   submissionId: string,
   payload: WorkLogSubmitPayload,
 ): Promise<ApiResult<WorkSubmission>> {
+  if (isLiveBackendMode()) return callApi('resubmitWorkLog', { submissionId, payload });
   await delay(180);
-  if (!USE_MOCK_API) {
-    return { ok: false, error: 'Live backend endpoint is not yet connected.' };
-  }
   const db = loadMockDb();
   const res = applyResubmitWorkLog(db, submissionId, payload, new Date().toISOString());
   if (res.ok) saveMockDb(db);
@@ -395,10 +464,8 @@ export async function resubmitWorkLog(
 export async function submitProposal(
   payload: ProposalSubmitPayload,
 ): Promise<ApiResult<Proposal>> {
+  if (isLiveBackendMode()) return callApi('submitProposal', payload);
   await delay(150);
-  if (!USE_MOCK_API) {
-    return { ok: false, error: 'Live backend endpoint is not yet connected.' };
-  }
   const db = loadMockDb();
   const res = applySubmitProposal(db, payload, new Date().toISOString());
   if (res.ok) saveMockDb(db);
@@ -413,10 +480,8 @@ export async function updateVolunteerStatus(
   email: string,
   payload: VolunteerStatusUpdatePayload,
 ): Promise<ApiResult<Volunteer>> {
+  if (isLiveBackendMode()) return callApi('updateVolunteerStatus', { email, payload });
   await delay(150);
-  if (!USE_MOCK_API) {
-    return { ok: false, error: 'Live backend endpoint is not yet connected.' };
-  }
   const db = loadMockDb();
   const res = applyUpdateVolunteerStatus(db, email, payload);
   if (res.ok) saveMockDb(db);
@@ -427,10 +492,8 @@ export async function reviewSubmission(
   submissionId: string,
   payload: ReviewSubmissionPayload,
 ): Promise<ApiResult<WorkSubmission>> {
+  if (isLiveBackendMode()) return callApi('reviewSubmission', { submissionId, payload });
   await delay(160);
-  if (!USE_MOCK_API) {
-    return { ok: false, error: 'Live backend endpoint is not yet connected.' };
-  }
   const db = loadMockDb();
   const res = applyReviewSubmission(db, submissionId, payload);
   if (res.ok) saveMockDb(db);
@@ -441,10 +504,8 @@ export async function toggleStarPhoto(
   submissionId: string,
   photoIndex: number,
 ): Promise<ApiResult<WorkSubmission>> {
+  if (isLiveBackendMode()) return callApi('toggleStarPhoto', { submissionId, photoIndex });
   await delay(110);
-  if (!USE_MOCK_API) {
-    return { ok: false, error: 'Live backend endpoint is not yet connected.' };
-  }
   const db = loadMockDb();
   const res = applyToggleStarPhoto(db, submissionId, photoIndex);
   if (res.ok) saveMockDb(db);
@@ -455,10 +516,8 @@ export async function reviewProposal(
   proposalId: string,
   payload: ReviewProposalPayload,
 ): Promise<ApiResult<Proposal>> {
+  if (isLiveBackendMode()) return callApi('reviewProposal', { proposalId, payload });
   await delay(140);
-  if (!USE_MOCK_API) {
-    return { ok: false, error: 'Live backend endpoint is not yet connected.' };
-  }
   const db = loadMockDb();
   const res = applyReviewProposal(db, proposalId, payload);
   if (res.ok) saveMockDb(db);
@@ -468,10 +527,8 @@ export async function reviewProposal(
 export async function createAnnouncement(
   payload: AnnouncementPayload,
 ): Promise<ApiResult<WorkAnnouncement>> {
+  if (isLiveBackendMode()) return callApi('createAnnouncement', payload);
   await delay(160);
-  if (!USE_MOCK_API) {
-    return { ok: false, error: 'Live backend endpoint is not yet connected.' };
-  }
   const db = loadMockDb();
   const res = applyCreateAnnouncement(db, payload, new Date().toISOString());
   if (res.ok) saveMockDb(db);
@@ -482,10 +539,8 @@ export async function updateAnnouncement(
   id: string,
   payload: AnnouncementPayload,
 ): Promise<ApiResult<WorkAnnouncement>> {
+  if (isLiveBackendMode()) return callApi('updateAnnouncement', { id, payload });
   await delay(150);
-  if (!USE_MOCK_API) {
-    return { ok: false, error: 'Live backend endpoint is not yet connected.' };
-  }
   const db = loadMockDb();
   const res = applyUpdateAnnouncement(db, id, payload);
   if (res.ok) saveMockDb(db);
@@ -496,10 +551,8 @@ export async function toggleAnnouncementStatus(
   id: string,
   status: AnnouncementStatus,
 ): Promise<ApiResult<WorkAnnouncement>> {
+  if (isLiveBackendMode()) return callApi('toggleAnnouncementStatus', { id, status });
   await delay(120);
-  if (!USE_MOCK_API) {
-    return { ok: false, error: 'Live backend endpoint is not yet connected.' };
-  }
   const db = loadMockDb();
   const res = applyToggleAnnouncementStatus(db, id, status);
   if (res.ok) saveMockDb(db);
@@ -509,10 +562,8 @@ export async function toggleAnnouncementStatus(
 export async function createGroup(
   payload: GroupPayload,
 ): Promise<ApiResult<VolunteerGroup>> {
+  if (isLiveBackendMode()) return callApi('createGroup', payload);
   await delay(140);
-  if (!USE_MOCK_API) {
-    return { ok: false, error: 'Live backend endpoint is not yet connected.' };
-  }
   const db = loadMockDb();
   const res = applyCreateGroup(db, payload);
   if (res.ok) saveMockDb(db);
@@ -524,10 +575,8 @@ export async function updateGroup(
   payload: GroupPayload,
   options?: { applyToNonCustomMembers?: boolean },
 ): Promise<ApiResult<VolunteerGroup>> {
+  if (isLiveBackendMode()) return callApi('updateGroup', { groupId, payload, options });
   await delay(150);
-  if (!USE_MOCK_API) {
-    return { ok: false, error: 'Live backend endpoint is not yet connected.' };
-  }
   const db = loadMockDb();
   const res = applyUpdateGroup(db, groupId, payload, options);
   if (res.ok) saveMockDb(db);
@@ -535,10 +584,8 @@ export async function updateGroup(
 }
 
 export async function deleteGroup(groupId: string): Promise<ApiResult<null>> {
+  if (isLiveBackendMode()) return callApi('deleteGroup', { groupId });
   await delay(140);
-  if (!USE_MOCK_API) {
-    return { ok: false, error: 'Live backend endpoint is not yet connected.' };
-  }
   const db = loadMockDb();
   const res = applyDeleteGroup(db, groupId);
   if (res.ok) saveMockDb(db);
@@ -549,10 +596,8 @@ export async function assignVolunteersToGroup(
   groupId: string,
   emails: string[],
 ): Promise<ApiResult<VolunteerGroup>> {
+  if (isLiveBackendMode()) return callApi('assignVolunteersToGroup', { groupId, emails });
   await delay(150);
-  if (!USE_MOCK_API) {
-    return { ok: false, error: 'Live backend endpoint is not yet connected.' };
-  }
   const db = loadMockDb();
   const res = applyAssignVolunteersToGroup(db, groupId, emails);
   if (res.ok) saveMockDb(db);
@@ -563,10 +608,8 @@ export async function updateVolunteerTargetHours(
   email: string,
   payload: VolunteerTargetHoursPayload,
 ): Promise<ApiResult<Volunteer>> {
+  if (isLiveBackendMode()) return callApi('updateVolunteerTargetHours', { email, payload });
   await delay(140);
-  if (!USE_MOCK_API) {
-    return { ok: false, error: 'Live backend endpoint is not yet connected.' };
-  }
   const db = loadMockDb();
   const res = applyUpdateVolunteerTargetHours(db, email, payload);
   if (res.ok) saveMockDb(db);
@@ -576,10 +619,8 @@ export async function updateVolunteerTargetHours(
 export async function resetVolunteerPin(
   email: string,
 ): Promise<ApiResult<{ email: string; temporaryPin: string }>> {
+  if (isLiveBackendMode()) return callApi('resetVolunteerPin', { email });
   await delay(150);
-  if (!USE_MOCK_API) {
-    return { ok: false, error: 'Live backend endpoint is not yet connected.' };
-  }
   const db = loadMockDb();
   const res = applyResetVolunteerPin(db, email);
   if (res.ok) saveMockDb(db);
@@ -589,10 +630,8 @@ export async function resetVolunteerPin(
 export async function updatePinnedNotice(
   message: string,
 ): Promise<ApiResult<PinnedNotice>> {
+  if (isLiveBackendMode()) return callApi('updatePinnedNotice', { message });
   await delay(140);
-  if (!USE_MOCK_API) {
-    return { ok: false, error: 'Live backend endpoint is not yet connected.' };
-  }
   const db = loadMockDb();
   const res = applyUpdatePinnedNotice(db, message, new Date().toISOString());
   if (res.ok) saveMockDb(db);
@@ -602,10 +641,8 @@ export async function updatePinnedNotice(
 export async function setMockDriveLowStorage(
   isLow: boolean,
 ): Promise<ApiResult<DriveStorageStats>> {
+  if (isLiveBackendMode()) return { ok: false, error: 'Storage simulation is only available in Mock Mode.' };
   await delay(90);
-  if (!USE_MOCK_API) {
-    return { ok: false, error: 'Live backend endpoint is not yet connected.' };
-  }
   const db = loadMockDb();
   const res = applySetMockDriveLowStorage(db, isLow);
   if (res.ok) saveMockDb(db);

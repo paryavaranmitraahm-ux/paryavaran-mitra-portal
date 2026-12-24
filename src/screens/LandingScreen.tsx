@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { BRANDING, DEMO_CREDENTIALS } from '../config/branding';
 import type { PortalRoute } from '../types/portal';
+import { isLiveBackendMode } from '../lib/api';
 
 interface LandingScreenProps {
   onNavigate: (route: PortalRoute) => void;
@@ -242,99 +243,103 @@ export function LandingScreen({
       </section>
 
       {/* SLEEK COLLAPSIBLE BOTTOM-LEFT "DEMO ACCESS" FLOATING POPOVER */}
-      <div className="fixed bottom-4 left-4 z-40">
-        {demoOpen && (
-          <div
-            role="dialog"
-            aria-label="Demo quick-fill testing controls"
-            className="mb-3 w-[calc(100vw-2rem)] max-w-[300px] rounded-2xl border border-[#D6B072]/35 bg-[#0A1D15]/95 p-4 text-[#FCFBF8] shadow-2xl backdrop-blur-md"
-          >
-            <div className="flex items-start justify-between gap-2 border-b border-[#D6B072]/18 pb-2.5">
-              <div>
-                <p className="pm-mono-label text-[#D6B072]">Local Preview</p>
-                <p className="mt-1 text-xs text-[#B4C1B8]">
-                  Admin passcode:{' '}
-                  <span className="font-mono font-medium text-[#FCFBF8]">
+      {!isLiveBackendMode() && (
+        <div className="fixed bottom-4 left-4 z-40">
+          {demoOpen && (
+            <div
+              role="dialog"
+              aria-label="Demo quick-fill testing controls"
+              className="mb-3 w-[calc(100vw-2rem)] max-w-[300px] rounded-2xl border border-[#D6B072]/35 bg-[#0A1D15]/95 p-4 text-[#FCFBF8] shadow-2xl backdrop-blur-md"
+            >
+              <div className="flex items-start justify-between gap-2 border-b border-[#D6B072]/18 pb-2.5">
+                <div>
+                  <p className="pm-mono-label text-[#D6B072]">Local Preview</p>
+                  <p className="mt-1 text-xs text-[#B4C1B8]">
+                    Admin passcode:{' '}
+                    <span className="font-mono font-medium text-[#FCFBF8]">
+                      {DEMO_CREDENTIALS.adminPasscode}
+                    </span>
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setDemoOpen(false)}
+                  aria-label="Close demo access panel"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#95A59B] transition hover:bg-[#17382A] hover:text-[#FCFBF8]"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+  
+              <div className="mt-3 grid gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDemoOpen(false);
+                    onQuickFillLogin('approved');
+                  }}
+                  className="flex min-h-[40px] w-full items-center justify-between rounded-xl border border-[#D6B072]/25 bg-[#10291F] px-3.5 py-2 text-xs font-medium text-[#FCFBF8] transition hover:border-[#D6B072] hover:bg-[#17382A]"
+                >
+                  <span>Approved Student</span>
+                  <span className="font-mono text-[10px] text-[#D6B072]">PM-0001</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDemoOpen(false);
+                    onQuickFillLogin('pending');
+                  }}
+                  className="flex min-h-[40px] w-full items-center justify-between rounded-xl border border-[#D6B072]/25 bg-[#10291F] px-3.5 py-2 text-xs font-medium text-[#E4C892] transition hover:border-[#D6B072] hover:bg-[#17382A]"
+                >
+                  <span>Pending Student</span>
+                  <span className="font-mono text-[10px] text-[#B4C1B8]">PM-0004</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDemoOpen(false);
+                    onQuickFillLogin('admin');
+                  }}
+                  className="flex min-h-[40px] w-full items-center justify-between rounded-xl border border-[#D6B072]/45 bg-[#D6B072]/15 px-3.5 py-2 text-xs font-medium text-[#FCFBF8] transition hover:bg-[#D6B072]/25"
+                >
+                  <span>Admin Ma&apos;am</span>
+                  <span className="font-mono text-[10px] text-[#E4C892]">
                     {DEMO_CREDENTIALS.adminPasscode}
                   </span>
-                </p>
+                </button>
+                <button
+                  type="button"
+                  onClick={onResetDemoData}
+                  className="mt-1 inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-xl border border-[#FCFBF8]/12 px-3 py-1.5 text-xs font-medium text-[#A9B7AE] transition hover:border-[#D6B072]/40 hover:text-[#FCFBF8]"
+                  title="Reset localStorage seed data back to initial state"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Reset Demo Data</span>
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => setDemoOpen(false)}
-                aria-label="Close demo access panel"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#95A59B] transition hover:bg-[#17382A] hover:text-[#FCFBF8]"
-              >
-                <X className="h-4 w-4" />
-              </button>
+  
+              {demoNotice && (
+                <p role="status" className="mt-2.5 text-xs font-medium text-[#A7D7B8]">
+                  {demoNotice}
+                </p>
+              )}
             </div>
+          )}
+  
+          <button
+            type="button"
+            onClick={() => setDemoOpen((prev) => !prev)}
+            aria-expanded={demoOpen}
+            className="inline-flex min-h-[40px] items-center gap-2 rounded-full border border-[#D6B072]/40 bg-[#0A1D15]/95 px-3 py-2 font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-[#E4C892] shadow-lg backdrop-blur-md transition hover:border-[#D6B072] hover:bg-[#10291F] sm:px-3.5 sm:text-[11px]"
+          >
+            <KeyRound className="h-3.5 w-3.5 text-[#D6B072]" aria-hidden="true" />
+            <span className="hidden sm:inline">Demo Access</span>
+            <span className="sm:hidden">Demo</span>
+          </button>
+        </div>
+      )}
 
-            <div className="mt-3 grid gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setDemoOpen(false);
-                  onQuickFillLogin('approved');
-                }}
-                className="flex min-h-[40px] w-full items-center justify-between rounded-xl border border-[#D6B072]/25 bg-[#10291F] px-3.5 py-2 text-xs font-medium text-[#FCFBF8] transition hover:border-[#D6B072] hover:bg-[#17382A]"
-              >
-                <span>Approved Student</span>
-                <span className="font-mono text-[10px] text-[#D6B072]">PM-0001</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setDemoOpen(false);
-                  onQuickFillLogin('pending');
-                }}
-                className="flex min-h-[40px] w-full items-center justify-between rounded-xl border border-[#D6B072]/25 bg-[#10291F] px-3.5 py-2 text-xs font-medium text-[#E4C892] transition hover:border-[#D6B072] hover:bg-[#17382A]"
-              >
-                <span>Pending Student</span>
-                <span className="font-mono text-[10px] text-[#B4C1B8]">PM-0004</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setDemoOpen(false);
-                  onQuickFillLogin('admin');
-                }}
-                className="flex min-h-[40px] w-full items-center justify-between rounded-xl border border-[#D6B072]/45 bg-[#D6B072]/15 px-3.5 py-2 text-xs font-medium text-[#FCFBF8] transition hover:bg-[#D6B072]/25"
-              >
-                <span>Admin Ma&apos;am</span>
-                <span className="font-mono text-[10px] text-[#E4C892]">
-                  {DEMO_CREDENTIALS.adminPasscode}
-                </span>
-              </button>
-              <button
-                type="button"
-                onClick={onResetDemoData}
-                className="mt-1 inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-xl border border-[#FCFBF8]/12 px-3 py-1.5 text-xs font-medium text-[#A9B7AE] transition hover:border-[#D6B072]/40 hover:text-[#FCFBF8]"
-                title="Reset localStorage seed data back to initial state"
-              >
-                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Reset Demo Data</span>
-              </button>
-            </div>
 
-            {demoNotice && (
-              <p role="status" className="mt-2.5 text-xs font-medium text-[#A7D7B8]">
-                {demoNotice}
-              </p>
-            )}
-          </div>
-        )}
-
-        <button
-          type="button"
-          onClick={() => setDemoOpen((prev) => !prev)}
-          aria-expanded={demoOpen}
-          className="inline-flex min-h-[40px] items-center gap-2 rounded-full border border-[#D6B072]/40 bg-[#0A1D15]/95 px-3 py-2 font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-[#E4C892] shadow-lg backdrop-blur-md transition hover:border-[#D6B072] hover:bg-[#10291F] sm:px-3.5 sm:text-[11px]"
-        >
-          <KeyRound className="h-3.5 w-3.5 text-[#D6B072]" aria-hidden="true" />
-          <span className="hidden sm:inline">Demo Access</span>
-          <span className="sm:hidden">Demo</span>
-        </button>
-      </div>
     </div>
   );
 }

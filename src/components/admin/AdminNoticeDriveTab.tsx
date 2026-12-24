@@ -16,6 +16,7 @@ import type {
   SubmissionPhoto,
   WorkSubmission,
 } from '../../types/portal';
+import { isLiveBackendMode } from '../../lib/api';
 
 interface AdminNoticeDriveTabProps {
   pinnedNotice: PinnedNotice;
@@ -214,32 +215,36 @@ export function AdminNoticeDriveTab({
         </div>
 
         {/* Subtle Demo Low-Storage Toggle */}
-        <div className="mt-4 flex items-center justify-between gap-3 border-t border-[#0F291E]/10 pt-4">
-          <div>
-            <p className="text-xs font-semibold text-[#0F291E]">
-              Demo: Simulate &lt; 5 GB Storage Alert
-            </p>
-            <p className="text-[11px] text-[#4A5D54]">
-              Mock Mode preview — shows the persistent top warning banner across all Admin tabs.
-            </p>
-          </div>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={isLow}
-            aria-label="Demo simulate low storage alert"
-            onClick={() => onToggleLowStorageDemo(!isLow)}
-            className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition ${
-              isLow ? 'bg-[#9A3412]' : 'bg-[#CFC7B4]'
-            }`}
-          >
-            <span
-              className={`inline-block h-5 w-5 transform rounded-full bg-white shadow-xs transition ${
-                isLow ? 'translate-x-6' : 'translate-x-1'
+        {!isLiveBackendMode() && (
+          <div className="mt-4 flex items-center justify-between gap-3 border-t border-[#0F291E]/10 pt-4">
+            <div>
+              <p className="text-xs font-semibold text-[#0F291E]">
+                Demo: Simulate &lt; 5 GB Storage Alert
+              </p>
+              <p className="text-[11px] text-[#4A5D54]">
+                Mock Mode preview — shows the persistent top warning banner across all Admin tabs.
+              </p>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={isLow}
+              aria-label="Demo simulate low storage alert"
+              onClick={() => onToggleLowStorageDemo(!isLow)}
+              className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition ${
+                isLow ? 'bg-[#9A3412]' : 'bg-[#CFC7B4]'
               }`}
-            />
-          </button>
-        </div>
+            >
+              <span
+                className={`inline-block h-5 w-5 transform rounded-full bg-white shadow-xs transition ${
+                  isLow ? 'translate-x-6' : 'translate-x-1'
+                }`}
+              />
+            </button>
+          </div>
+        )}
+
+
       </section>
 
       {/* 3. Executive Quick Shortcuts Cards */}

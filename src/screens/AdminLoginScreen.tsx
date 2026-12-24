@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { ArrowLeft, Eye, EyeOff, Loader2, ShieldCheck } from 'lucide-react';
 import { BrandLogo } from '../components/BrandLogo';
 import { BRANDING, DEMO_CREDENTIALS } from '../config/branding';
-import { loginAdmin } from '../lib/api';
+import { isLiveBackendMode, loginAdmin } from '../lib/api';
 import type { AuthSession, PortalRoute } from '../types/portal';
 
 interface AdminLoginScreenProps {
@@ -153,19 +153,23 @@ export function AdminLoginScreen({
             </button>
           </form>
 
-          <div className="mt-7 border-t border-[#0F291E]/10 pt-4 text-xs text-[#4A5D54]">
-            Demo passcode:{' '}
-            <button
-              type="button"
-              onClick={() => {
-                setPasscode(DEMO_CREDENTIALS.adminPasscode);
-                setError(null);
-              }}
-              className="font-mono font-semibold text-[#0F291E] underline decoration-[#B88B4A] underline-offset-4 hover:text-[#997035]"
-            >
-              Fill {DEMO_CREDENTIALS.adminPasscode}
-            </button>
-          </div>
+          {!isLiveBackendMode() && (
+            <div className="mt-7 border-t border-[#0F291E]/10 pt-4 text-xs text-[#4A5D54]">
+              Demo passcode:{' '}
+              <button
+                type="button"
+                onClick={() => {
+                  setPasscode(DEMO_CREDENTIALS.adminPasscode);
+                  setError(null);
+                }}
+                className="font-mono font-semibold text-[#0F291E] underline decoration-[#B88B4A] underline-offset-4 hover:text-[#997035]"
+              >
+                Fill {DEMO_CREDENTIALS.adminPasscode}
+              </button>
+            </div>
+          )}
+
+
         </div>
       </div>
     </div>

@@ -3,7 +3,7 @@ import { ArrowLeft, Info, Loader2 } from 'lucide-react';
 import { BrandLogo } from '../components/BrandLogo';
 import { PinInput } from '../components/PinInput';
 import { BRANDING, DEMO_CREDENTIALS } from '../config/branding';
-import { loginStudent } from '../lib/api';
+import { isLiveBackendMode, loginStudent } from '../lib/api';
 import { normalizeEmail, validateStudentLogin } from '../lib/validation';
 import type { AuthSession, PortalRoute, Volunteer } from '../types/portal';
 
@@ -176,47 +176,49 @@ export function StudentLoginScreen({
           </form>
 
           {/* Quiet Demo Fill Links */}
-          <div className="mt-7 border-t border-[#0F291E]/10 pt-5">
-            <p className="pm-mono-label text-[#4A5D54]">Demo Quick-Fill</p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setEmail(DEMO_CREDENTIALS.approvedStudentEmail);
-                  setPin(DEMO_CREDENTIALS.approvedStudentPin);
-                  setFieldErrors({});
-                  setServerError(null);
-                }}
-                className="min-h-[36px] rounded-full border border-[#0F291E]/15 bg-[#F6F3EC] px-3.5 py-1 text-xs font-medium text-[#0F291E] transition hover:border-[#B88B4A] hover:bg-white"
-              >
-                Fill Approved Student
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setEmail(DEMO_CREDENTIALS.pendingStudentEmail);
-                  setPin(DEMO_CREDENTIALS.pendingStudentPin);
-                  setFieldErrors({});
-                  setServerError(null);
-                }}
-                className="min-h-[36px] rounded-full border border-[#B88B4A]/35 bg-[#FDF6EC] px-3.5 py-1 text-xs font-medium text-[#997035] transition hover:bg-white"
-              >
-                Fill Pending Student
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setEmail(DEMO_CREDENTIALS.rejectedStudentEmail);
-                  setPin(DEMO_CREDENTIALS.rejectedStudentPin);
-                  setFieldErrors({});
-                  setServerError(null);
-                }}
-                className="min-h-[36px] rounded-full border border-[#0F291E]/15 bg-[#F6F3EC] px-3.5 py-1 text-xs font-medium text-[#4A5D54] transition hover:bg-white"
-              >
-                Fill Rejected Student
-              </button>
+          {!isLiveBackendMode() && (
+            <div className="mt-7 border-t border-[#0F291E]/10 pt-5">
+              <p className="pm-mono-label text-[#4A5D54]">Demo Quick-Fill</p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEmail(DEMO_CREDENTIALS.approvedStudentEmail);
+                    setPin(DEMO_CREDENTIALS.approvedStudentPin);
+                    setFieldErrors({});
+                    setServerError(null);
+                  }}
+                  className="min-h-[36px] rounded-full border border-[#0F291E]/15 bg-[#F6F3EC] px-3.5 py-1 text-xs font-medium text-[#0F291E] transition hover:border-[#B88B4A] hover:bg-white"
+                >
+                  Fill Approved Student
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEmail(DEMO_CREDENTIALS.pendingStudentEmail);
+                    setPin(DEMO_CREDENTIALS.pendingStudentPin);
+                    setFieldErrors({});
+                    setServerError(null);
+                  }}
+                  className="min-h-[36px] rounded-full border border-[#B88B4A]/35 bg-[#FDF6EC] px-3.5 py-1 text-xs font-medium text-[#997035] transition hover:bg-white"
+                >
+                  Fill Pending Student
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEmail(DEMO_CREDENTIALS.rejectedStudentEmail);
+                    setPin(DEMO_CREDENTIALS.rejectedStudentPin);
+                    setFieldErrors({});
+                    setServerError(null);
+                  }}
+                  className="min-h-[36px] rounded-full border border-[#0F291E]/15 bg-[#F6F3EC] px-3.5 py-1 text-xs font-medium text-[#4A5D54] transition hover:bg-white"
+                >
+                  Fill Rejected Student
+                </button>
+              </div>
             </div>
-          </div>
+          )}
 
           <p className="mt-6 text-center text-xs text-[#4A5D54]">
             New to {BRANDING.name}?{' '}

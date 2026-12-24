@@ -192,6 +192,7 @@ export interface ApiResult<T> {
   ok: boolean;
   data?: T;
   error?: string;
+  code?: string; // live backend error code, e.g. 'AUTH' or 'BUSY'
 }
 
 export interface VolunteerStatusUpdatePayload {
