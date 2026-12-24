@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Clock, Loader2, LogOut, Mail, ShieldAlert } from 'lucide-react';
 import { BrandLogo } from '../components/BrandLogo';
 import { BRANDING } from '../config/branding';
-import { approvalFeedback, checkSavedStudent } from '../lib/sessionGuard';
+import { approvalFeedback, checkSavedStudent, isStillSignedIn } from '../lib/sessionGuard';
 import type { Volunteer } from '../types/portal';
 
 interface WaitingScreenProps {
@@ -16,14 +16,26 @@ export function WaitingScreen({ volunteer, onLogout, onStatusChange }: WaitingSc
   const [checking, setChecking] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
 
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+
   const handleCheck = async () => {
     setChecking(true);
     setFeedback(null);
     const check = await checkSavedStudent(volunteer.email);
+    // The student may have signed out while this was in flight.
+    if (!mounted.current) return;
     setChecking(false);
     setFeedback(approvalFeedback(check));
     if (check.kind === 'signed-out') onLogout();
-    else if (check.kind === 'valid') onStatusChange(check.volunteer);
+    else if (check.kind === 'valid' && isStillSignedIn(volunteer.email)) {
+      onStatusChange(check.volunteer);
+    }
   };
 
   return (

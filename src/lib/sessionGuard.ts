@@ -1,5 +1,5 @@
 import type { Volunteer } from '../types/portal';
-import { getStudentProfileByEmail, markNotificationsSeen } from './api';
+import { getStudentProfileByEmail, loadSession, markNotificationsSeen } from './api';
 
 export type SavedStudentCheck =
   | { kind: 'valid'; volunteer: Volunteer }
@@ -15,6 +15,12 @@ export async function checkSavedStudent(email: string): Promise<SavedStudentChec
   if (res.ok && res.data) return { kind: 'valid', volunteer: res.data };
   if (res.code === 'AUTH' || res.code === 'FORBIDDEN') return { kind: 'signed-out' };
   return { kind: 'retry' };
+}
+
+/** False once this student has signed out, or someone else has signed in. */
+export function isStillSignedIn(email: string): boolean {
+  const session = loadSession();
+  return session?.role === 'student' && session.email === email;
 }
 
 /** Marks updates as read, surfacing a failure instead of swallowing it. */
